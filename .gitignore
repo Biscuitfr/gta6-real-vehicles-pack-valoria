@@ -1,0 +1,5 @@
+*.o6tail
+*.o6tail.part*
+*.zip
+*.tmp
+temp-download/
