@@ -52,22 +52,23 @@ An experimental, work-in-progress **157 real-world vehicle replacement pack** fo
 ## How to Install (Simple 3-Step Setup)
 
 ### Requirements
-- **GTA VI** running via **[Vodka](https://github.com/skuza-oss/vodka)**
-- **[Kerosene](https://github.com/ACDevkit/Kerosene)** installed in `game\vodka\mods\` (optional, but recommended for spawning cars by name)
+- **GTA VI** (`1.0.2.1`) running via **[Vodka](https://github.com/skuza-oss/vodka)** (supports both **Vodka 0.9.0+** in `%LocalAppData%\VODKA` and **Vodka 0.8.x** in `game\vodka\`)
+- **[Kerosene](https://github.com/ACDevkit/Kerosene)** installed in your Vodka `mods\` folder (optional, but recommended for spawning cars by name)
 - ~**4 GB** of free disk space during install (~**3.7 GB** installed)
 - **Close GTA VI** before running the installer (Vodka Launcher can stay open)
 
 ### Steps
 1. Click the green **Code** button above → **Download ZIP**, and extract it anywhere (for example, your Desktop or Downloads folder).
 2. Double-click **`install.bat`**.
-3. Confirm your GTA VI `game` folder (it auto-detects `C:\Games\Grand Theft Auto VI\game`, or you can paste your own path).
+3. Confirm your GTA VI `game` folder (the folder containing `levels.rpf`) and your **Vodka** folder (auto-detects `%LocalAppData%\VODKA` and `game\vodka`).
 
 The installer will automatically:
 - Download the latest release files from GitHub (~3.7 GB total, split into two parts + extras)
 - Verify every file's **SHA-256 checksum**
 - Reassemble `levels.o6tail` and verify its integrity
-- Back up your existing `vodka\xinput1_4.dll` and `vodka\mods\Kerosene\vehicles_captured.txt`
-- Install the 157-vehicle overlay (`game\mods\`), the OpenSix Lite loader (`game\vodka\xinput1_4.dll`, which automatically chains into `ViceHook.dll` / Kerosene), and the 157-car Kerosene menu list (`vehicles_captured.txt`)
+- Sync `levels.o6meta` / `packs.o6meta` timestamps to your local `levels.rpf` / `packs.rpf` so OpenSix Lite mounts cleanly on any `1.0.2.1` install
+- Back up your existing `xinput1_4.dll` and `mods\Kerosene\vehicles_captured.txt`
+- Install the 157-vehicle overlay (`game\mods\`), the OpenSix Lite loader (`xinput1_4.dll` next to `vodka.exe`, which automatically chains into `ViceHook.dll` / Kerosene), and the 157-car Kerosene menu list (`vehicles_captured.txt`)
 
 ### Recommended Vodka Setting
 In Vodka's graphics settings, raise **`Vehicle HD Count`** from `2` to **`8`–`16`** (if your GPU VRAM allows). Leaving it at `2` forces nearby traffic and parked cars onto lower-detail models even up close.
@@ -84,14 +85,21 @@ In Vodka's graphics settings, raise **`Vehicle HD Count`** from `2` to **`8`–`
 
 ## Manual Install (Alternative)
 
+> **Recommended:** Use `install.bat` above — it automatically places `xinput1_4.dll` next to `vodka.exe` and syncs the `.o6meta` timestamps to your `levels.rpf` / `packs.rpf`.
+
 If you prefer to install by hand from the [Releases](../../releases/latest) page:
 1. Download `levels.o6tail.part1`, `levels.o6tail.part2`, and `pack-extras.zip`.
 2. Combine the two parts into `levels.o6tail`:
    ```cmd
    copy /b levels.o6tail.part1 + levels.o6tail.part2 levels.o6tail
    ```
-3. Extract `pack-extras.zip` into your GTA VI `game` folder (`mods\`, `vodka\xinput1_4.dll`, `vodka\mods\Kerosene\vehicles_captured.txt`).
-4. Move the combined `levels.o6tail` into `game\mods\levels.o6tail`.
+3. Extract `mods\` from `pack-extras.zip` into your GTA VI `game` folder (next to `levels.rpf`), and move the combined `levels.o6tail` into `game\mods\levels.o6tail`.
+4. Copy `vodka\xinput1_4.dll` from `pack-extras.zip` into your **real Vodka folder** (next to `vodka.exe`, e.g. `%LocalAppData%\VODKA\xinput1_4.dll` on Vodka 0.9.0+ or `game\vodka\xinput1_4.dll` on Vodka 0.8.x).
+5. *(Optional)* Copy `vodka\mods\Kerosene\vehicles_captured.txt` into your Vodka `mods\Kerosene\` folder.
+6. Sync the `.o6meta` timestamps in PowerShell (replace `C:\Games\Grand Theft Auto VI\game` with your GTA VI folder):
+   ```powershell
+   $g = 'C:\Games\Grand Theft Auto VI\game'; foreach ($n in 'levels','packs') { $ft = (Get-Item "$g/$n.rpf").LastWriteTimeUtc.ToFileTimeUtc(); $m = "$g/mods/$n.o6meta"; $b = [IO.File]::ReadAllBytes($m); [Array]::Copy([BitConverter]::GetBytes([int64]$ft), 0, $b, 16, 8); [IO.File]::WriteAllBytes($m, $b) }
+   ```
 
 ---
 
