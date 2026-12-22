@@ -20,14 +20,23 @@ foreach ($dir in @('mods', 'mods.real-vehicles-off')) {
     }
 }
 
+$vodka = $null
+foreach ($candidate in @((Join-Path $env:LOCALAPPDATA 'VODKA'), (Join-Path $game 'vodka'))) {
+    if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate 'vodka.exe'))) {
+        $vodka = $candidate
+        break
+    }
+}
+
 # Restore most recent backup created by install.ps1 if present
 $backups = Get-ChildItem -LiteralPath $game -Directory -Filter 'mods-backup-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending
-if ($backups) {
+if ($backups -and $vodka) {
     $latest = $backups[0].FullName
-    foreach ($rel in @('vodka\xinput1_4.dll', 'vodka\mods\Kerosene\vehicles_captured.txt')) {
+    foreach ($rel in @('xinput1_4.dll', 'mods\Kerosene\vehicles_captured.txt')) {
         $src = Join-Path $latest $rel
+        if (!(Test-Path -LiteralPath $src)) { $src = Join-Path $latest "vodka\$rel" }
         if (Test-Path -LiteralPath $src) {
-            Copy-Item -LiteralPath $src -Destination (Join-Path $game $rel) -Force
+            Copy-Item -LiteralPath $src -Destination (Join-Path $vodka $rel) -Force
             Write-Host "Restored $rel from $latest" -ForegroundColor Green
         }
     }
