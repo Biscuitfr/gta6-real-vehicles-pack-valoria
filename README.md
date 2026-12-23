@@ -37,7 +37,7 @@ Follow Valoria and stay up to date with the latest development news, updates and
 
 <p align="center">
   <a href="https://x.com/TomRico5">X / Twitter</a> •
-  <a href="https://discord.gg/BASZ5w4bzp">Discord</a> •
+  <a href="https://discord.gg/JAhaAT8bnj">Discord</a> •
   <a href="https://www.youtube.com/@valoria_fr">YouTube</a>
 </p>
 
