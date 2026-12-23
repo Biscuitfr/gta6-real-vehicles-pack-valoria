@@ -19,8 +19,6 @@ An experimental, work-in-progress **157 real-world vehicle replacement pack** fo
 
 The pack includes real-world vehicle replacements, custom private rims, converted lighting, glass and interiors, as well as the BMW M5 E60 V10 audio swap.
 
----
-
 ## Community & Socials
 
 Follow Valoria and stay up to date with the latest development news, updates and announcements.
