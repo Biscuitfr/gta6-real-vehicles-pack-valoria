@@ -1,34 +1,60 @@
 # GTA VI Real Vehicles Pack (157 Vehicles — WIP)
 
-![Views](https://hits.sh/github.com/Politohh/gta6-real-vehicles-pack.svg?style=for-the-badge&label=Views&color=0e75b6)
-[![Downloads](https://img.shields.io/github/downloads/Politohh/gta6-real-vehicles-pack/total?style=for-the-badge&logo=github&label=Downloads&color=2ea44f)](https://github.com/Politohh/gta6-real-vehicles-pack/releases)
+<p align="center">
+  <strong>Community Continuation by Valoria</strong>
+  <br>
+  An experimental real-world vehicle replacement pack for Grand Theft Auto VI on PC.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-PC-blue?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Vehicles-157-orange?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Status-WIP-yellow?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Maintained%20by-Valoria-white?style=for-the-badge">
+</p>
 
 ![Lamborghini Huracán LP 610-4 in GTA VI](screenshots/03-huracan-mountain.jpg)
 
-An experimental, work-in-progress **157 real-world vehicle replacement pack** for **GTA VI** running on **Vodka** via **OpenSix Lite** + **Kerosene** (with custom private rims, converted lighting/glass/interiors, and the BMW M5 E60 V10 audio swap).
+An experimental, work-in-progress **157 real-world vehicle replacement pack** for **GTA VI**, running on **Vodka** via **OpenSix Lite** and **Kerosene**.
 
-> **⚠️ Work-in-Progress / Known Bugs**
-> This pack was built as a personal project and archived here so it isn't lost. Expect bugs and rough edges:
-> - Some vehicles still have visual, collision, LOD, or door-physics quirks in motion.
-> - **Game build requirement:** Built against the **Xbox Series 1.0.2.1** base archives (`levels.rpf` / `packs.rpf`) under **Vodka 0.8.1**. Because OpenSix Lite metadata pins the exact base archive size/header, it may not mount on a different GTA VI build.
-> - Original GTA VI game files are **not** included — this only contains the OpenSix Lite overlay, loader, and Kerosene vehicle list.
+The pack includes real-world vehicle replacements, custom private rims, converted lighting, glass and interiors, as well as the BMW M5 E60 V10 audio swap.
 
 ---
+
+## About This Project
+
+This repository is a community continuation of the original **GTA VI Real Vehicles Pack**, initially created by **Politohh**.
+
+Following the original developer's decision to pause development while waiting for the official release of GTA VI and better modding tools, Valoria is interested in continuing the project and maintaining its development.
+
+Our objective is to preserve the original work while improving the existing pack, addressing known issues and exploring further possibilities for GTA VI vehicle modding.
+
+The original project and its contributions remain credited to their respective creators.
+
+### Project Objectives
+
+- Maintain and improve the existing 157-vehicle pack.
+- Investigate and fix existing visual and technical issues.
+- Improve vehicle collisions, handling and door physics.
+- Improve compatibility with future game versions and modding tools.
+- Maintain installation and configuration tools.
+- Document modifications and development progress.
+- Preserve the credits of all original vehicle creators and contributors.
+
+> **Important:** This is a work in progress. Existing modifications may contain bugs, incomplete features or compatibility limitations.
 
 ## In-Game Screenshots
 
 | | |
 |---|---|
-| ![Ferrari Portofino](screenshots/01-ferrari-portofino.jpg)<br>**Ferrari Portofino** *(Carbonizzare)* | ![Lamborghini Huracán LP 610-4](screenshots/02-lamborghini-huracan.jpg)<br>**Lamborghini Huracán LP 610-4** *(Tempesta)* |
-| ![Porsche 911 GT3 (992)](screenshots/05-porsche-911-gt3-992.jpg)<br>**Porsche 911 GT3 (992)** *(Comet S2)* | ![Chevrolet Corvette C7 Stingray](screenshots/06-corvette-c7-stingray.jpg)<br>**Chevrolet Corvette C7 Stingray** *(Coquette)* |
-| ![Ford Mustang Convertible (1965)](screenshots/07-mustang-1965-conv.jpg)<br>**Ford Mustang Convertible (1965)** *(Dominator Classic)* | ![Dodge Charger SRT Hellcat (2020)](screenshots/08-charger-hellcat-2020.jpg)<br>**Dodge Charger SRT Hellcat (2020)** *(Buffalo)* |
-| ![BMW M3 CS G80](screenshots/09-bmw-m3-cs-g80.jpg)<br>**BMW M3 CS G80** *(Cypher)* | ![Audi RS5 Coupe (2018)](screenshots/10-audi-rs5-coupe.jpg)<br>**Audi RS5 Coupe (2018)** *(8F Drafter)* |
-| ![Audi RS7 Sportback C8](screenshots/04-audi-rs7-c8.jpg)<br>**Audi RS7 Sportback C8** *(Animus)* | ![BMW M4 Competition Convertible G83](screenshots/14-bmw-m4-g83-conv.jpg)<br>**BMW M4 Competition Convertible G83** *(APOC)* |
-| ![BMW M5 E60](screenshots/11-bmw-m5-e60.jpg)<br>**BMW M5 E60** *(Schafter V12)* | ![Mercedes-AMG S63 W222](screenshots/12-mercedes-s63-w222.jpg)<br>**Mercedes-AMG S63 W222** *(Schafter S)* |
-| ![Ford F-150 Raptor (2018)](screenshots/15-ford-f150-raptor.jpg)<br>**Ford F-150 Raptor (2018)** *(Caracara 4x4)* | ![Mercedes-Benz G 63 AMG](screenshots/16-mercedes-g63-amg.jpg)<br>**Mercedes-Benz G 63 AMG** *(Dubsta)* |
-| ![BMW X5 G05 (2024)](screenshots/13-bmw-x5-g05.jpg)<br>**BMW X5 G05 (2024)** *(Rebla GTS)* | |
-
----
+| ![Ferrari Portofino](screenshots/01-ferrari-portofino.jpg) **Ferrari Portofino** *(Carbonizzare)* | ![Lamborghini Huracán LP 610-4](screenshots/02-lamborghini-huracan.jpg) **Lamborghini Huracán LP 610-4** *(Tempesta)* |
+| ![Porsche 911 GT3](screenshots/05-porsche-911-gt3-992.jpg) **Porsche 911 GT3 (992)** *(Comet S2)* | ![Chevrolet Corvette C7 Stingray](screenshots/06-corvette-c7-stingray.jpg) **Chevrolet Corvette C7 Stingray** *(Coquette)* |
+| ![Ford Mustang](screenshots/07-mustang-1965-conv.jpg) **Ford Mustang Convertible (1965)** *(Dominator Classic)* | ![Dodge Charger](screenshots/08-charger-hellcat-2020.jpg) **Dodge Charger SRT Hellcat (2020)** *(Buffalo)* |
+| ![BMW M3](screenshots/09-bmw-m3-cs-g80.jpg) **BMW M3 CS G80** *(Cypher)* | ![Audi RS5](screenshots/10-audi-rs5-coupe.jpg) **Audi RS5 Coupe (2018)** *(8F Drafter)* |
+| ![Audi RS7](screenshots/04-audi-rs7-c8.jpg) **Audi RS7 Sportback C8** *(Animus)* | ![BMW M4](screenshots/14-bmw-m4-g83-conv.jpg) **BMW M4 Competition Convertible G83** *(APOC)* |
+| ![BMW M5](screenshots/11-bmw-m5-e60.jpg) **BMW M5 E60** *(Schafter V12)* | ![Mercedes S63](screenshots/12-mercedes-s63-w222.jpg) **Mercedes-AMG S63 W222** *(Schafter S)* |
+| ![Ford F150](screenshots/15-ford-f150-raptor.jpg) **Ford F-150 Raptor (2018)** *(Caracara 4x4)* | ![Mercedes G63](screenshots/16-mercedes-g63-amg.jpg) **Mercedes-Benz G 63 AMG** *(Dubsta)* |
+| ![BMW X5](screenshots/13-bmw-x5-g05.jpg) **BMW X5 G05 (2024)** *(Rebla GTS)* | |
 
 ## Included Vehicles (157)
 
@@ -45,65 +71,182 @@ An experimental, work-in-progress **157 real-world vehicle replacement pack** fo
 | Motorcycles | 13 |
 | **Total** | **157** |
 
-👉 **[See the full list of all 157 vehicles and original mod author credits in VEHICLES.md](VEHICLES.md)**
+**[See the complete vehicle list and original author credits in VEHICLES.md](VEHICLES.md)**
 
 ---
 
-## How to Install (Simple 3-Step Setup)
+## Installation
 
 ### Requirements
-- **GTA VI** (`1.0.2.1`) running via **[Vodka](https://github.com/skuza-oss/vodka)** (supports both **Vodka 0.9.0+** in `%LocalAppData%\VODKA` and **Vodka 0.8.x** in `game\vodka\`)
-- **[Kerosene](https://github.com/ACDevkit/Kerosene)** installed in your Vodka `mods\` folder (optional, but recommended for spawning cars by name)
-- ~**4 GB** of free disk space during install (~**3.7 GB** installed)
-- **Close GTA VI** before running the installer (Vodka Launcher can stay open)
 
-### Steps
-1. Click the green **Code** button above → **Download ZIP**, and extract it anywhere (for example, your Desktop or Downloads folder).
-2. Double-click **`install.bat`**.
-3. Confirm your GTA VI `game` folder (the folder containing `levels.rpf`) and your **Vodka** folder (auto-detects `%LocalAppData%\VODKA` and `game\vodka`).
+- **GTA VI** (Xbox Series build 1.0.2.1 base archives).
+- **[Vodka](https://github.com/skuza-oss/vodka)** — supports Vodka 0.9.0+ and 0.8.x installations.
+- **[OpenSix Lite](https://github.com/OpenSix)** — required for the vehicle overlay.
+- **[Kerosene](https://github.com/ACDevkit/Kerosene)** — recommended for spawning vehicles by name.
+- Approximately **4 GB of free disk space** during installation (approximately 3.7 GB installed).
+- GTA VI must be closed before running the installer.
 
-The installer will automatically:
-- Download the latest release files from GitHub (~3.7 GB total, split into two parts + extras)
-- Verify every file's **SHA-256 checksum**
-- Reassemble `levels.o6tail` and verify its integrity
-- Sync `levels.o6meta` / `packs.o6meta` timestamps to your local `levels.rpf` / `packs.rpf` so OpenSix Lite mounts cleanly on any `1.0.2.1` install
-- Back up your existing `xinput1_4.dll` and `mods\Kerosene\vehicles_captured.txt`
-- Install the 157-vehicle overlay (`game\mods\`), the OpenSix Lite loader (`xinput1_4.dll` next to `vodka.exe`, which automatically chains into `ViceHook.dll` / Kerosene), and the 157-car Kerosene menu list (`vehicles_captured.txt`)
+### Simple 3-Step Setup
 
-### Recommended Vodka Setting
-In Vodka's graphics settings, raise **`Vehicle HD Count`** from `2` to **`8`–`16`** (if your GPU VRAM allows). Leaving it at `2` forces nearby traffic and parked cars onto lower-detail models even up close.
+1. Download the repository using GitHub's green **Code** button and select **Download ZIP**.
+2. Extract the archive to a location of your choice.
+3. Run `install.bat` and follow the instructions.
+
+The installer is designed to:
+
+- Download the required release files.
+- Verify downloaded files using SHA-256 checksums.
+- Reassemble the `levels.o6tail` archive.
+- Verify archive integrity.
+- Synchronize OpenSix Lite metadata timestamps with the local game archives.
+- Back up existing `xinput1_4.dll` and Kerosene vehicle-list files.
+- Install the vehicle overlay and required loader files.
+- Install the 157-vehicle Kerosene menu list.
+
+### Recommended Vodka Settings
+
+In Vodka's graphics settings, consider increasing:
+
+`Vehicle HD Count`
+
+The original project recommends a value between **8 and 16**, depending on available GPU VRAM.
+
+This can help keep nearby traffic and parked vehicles at higher detail levels.
 
 ---
 
 ## Toggling Off / Uninstalling
 
-- **Temporarily disable / re-enable all 157 cars:** Close GTA VI and double-click **`toggle.bat`**. This switches between the 157 real cars and stock GTA VI cars in one second without deleting any files.
-- **Uninstall completely:** Close GTA VI and double-click **`uninstall.bat`**. This removes `game\mods\` and restores your backed-up `xinput1_4.dll` and `vehicles_captured.txt`.
-- **Updating Kerosene later:** If you update Kerosene, **do not** overwrite `game\vodka\xinput1_4.dll` with Kerosene's own `xinput1_4.dll` — our OpenSix Lite `xinput1_4.dll` already loads `mods\ViceHook.dll` and `Kerosene.asi`. Just update `mods\ViceHook.dll`, `mods\Kerosene.asi`, and the `mods\Kerosene\` data files.
+### Temporarily Disable or Re-enable the Pack
+
+1. Close GTA VI.
+2. Run `toggle.bat`.
+3. The script switches between the original GTA VI vehicles and the replacement vehicles.
+
+### Complete Uninstallation
+
+1. Close GTA VI.
+2. Run `uninstall.bat`.
+3. The script removes the installed overlay and restores the backed-up files where available.
+
+### Updating Kerosene
+
+When updating Kerosene, make sure not to overwrite the OpenSix Lite loader's `xinput1_4.dll` with another loader version.
+
+The original installation uses its own loader configuration to load the relevant components, including ViceHook and Kerosene.
+
+Check the compatibility of any updated components before replacing existing files.
 
 ---
 
-## Manual Install (Alternative)
+## Manual Installation
 
-> **Recommended:** Use `install.bat` above — it automatically places `xinput1_4.dll` next to `vodka.exe` and syncs the `.o6meta` timestamps to your `levels.rpf` / `packs.rpf`.
+A manual installation is also possible using the files provided in the Releases section.
 
-If you prefer to install by hand from the [Releases](../../releases/latest) page:
-1. Download `levels.o6tail.part1`, `levels.o6tail.part2`, and `pack-extras.zip`.
-2. Combine the two parts into `levels.o6tail`:
-   ```cmd
-   copy /b levels.o6tail.part1 + levels.o6tail.part2 levels.o6tail
-   ```
-3. Extract `mods\` from `pack-extras.zip` into your GTA VI `game` folder (next to `levels.rpf`), and move the combined `levels.o6tail` into `game\mods\levels.o6tail`.
-4. Copy `vodka\xinput1_4.dll` from `pack-extras.zip` into your **real Vodka folder** (next to `vodka.exe`, e.g. `%LocalAppData%\VODKA\xinput1_4.dll` on Vodka 0.9.0+ or `game\vodka\xinput1_4.dll` on Vodka 0.8.x).
-5. *(Optional)* Copy `vodka\mods\Kerosene\vehicles_captured.txt` into your Vodka `mods\Kerosene\` folder.
-6. Sync the `.o6meta` timestamps in PowerShell (replace `C:\Games\Grand Theft Auto VI\game` with your GTA VI folder):
-   ```powershell
-   $g = 'C:\Games\Grand Theft Auto VI\game'; foreach ($n in 'levels','packs') { $ft = (Get-Item "$g/$n.rpf").LastWriteTimeUtc.ToFileTimeUtc(); $m = "$g/mods/$n.o6meta"; $b = [IO.File]::ReadAllBytes($m); [Array]::Copy([BitConverter]::GetBytes([int64]$ft), 0, $b, 16, 8); [IO.File]::WriteAllBytes($m, $b) }
-   ```
+The original installation procedure uses:
+
+- `levels.o6tail.part1`
+- `levels.o6tail.part2`
+- `pack-extras.zip`
+
+The two archive parts must be combined into `levels.o6tail`.
+
+```cmd
+copy /b levels.o6tail.part1 + levels.o6tail.part2 levels.o6tail
+```
+
+Afterwards, the required overlay files and loader components must be placed in their corresponding GTA VI and Vodka directories.
+
+**Important:** The `.o6meta` metadata files must match the relevant local game archives. Follow the original installation documentation and verify compatibility before using a manual installation.
+
+---
+
+## Known Issues & Compatibility
+
+This project is still under development.
+
+Some known limitations include:
+
+- Visual inconsistencies on certain vehicles.
+- Collision-related issues.
+- LOD and model detail inconsistencies.
+- Door physics quirks.
+- Potential compatibility problems following game updates.
+- Dependencies on specific versions of Vodka and OpenSix Lite.
+
+### Game Build Requirement
+
+The original pack was built against the **Xbox Series 1.0.2.1** base archives (`levels.rpf` and `packs.rpf`) under **Vodka 0.8.1**.
+
+OpenSix Lite metadata may prevent mounting on different game builds.
+
+Compatibility with other versions must be tested before being considered supported.
+
+Original GTA VI game files are not included in this repository.
+
+---
+
+## Development & Contributions
+
+Valoria intends to continue improving this project while preserving the original work.
+
+Potential development areas include:
+
+- Vehicle collision improvements.
+- Door and animation physics.
+- Visual and texture fixes.
+- LOD improvements.
+- Compatibility testing.
+- Installer improvements.
+- Documentation and vehicle-list maintenance.
+
+If you encounter an issue or want to contribute, you can open a GitHub Issue or submit a Pull Request.
+
+Please include relevant information such as the vehicle name, game build, mod version and screenshots or logs whenever possible.
 
 ---
 
 ## Credits & Acknowledgements
 
-- **Tools:** [OpenSix](https://github.com/OpenSix), [Vodka](https://github.com/skuza-oss/vodka), [Kerosene](https://github.com/ACDevkit/Kerosene), and [ViceHook](https://github.com/0x000NULL/vicehook).
-- **Vehicle Models:** All 157 real-world vehicle models were created by talented GTA V modding community authors on GTA5-Mods.com and GTAinside.com. Individual links are listed in [VEHICLES.md](VEHICLES.md). If you are an original author and would like your model credited differently or removed, please open an issue.
+### Original Project
+
+**Politohh** — Original creator and developer of the GTA VI Real Vehicles Pack.
+
+We would like to acknowledge the original work and development that made this project possible.
+
+### Tools & Dependencies
+
+- [OpenSix](https://github.com/OpenSix)
+- [Vodka](https://github.com/skuza-oss/vodka)
+- [Kerosene](https://github.com/ACDevkit/Kerosene)
+- [ViceHook](https://github.com/0x000NULL/vicehook)
+
+### Vehicle Models
+
+The 157 real-world vehicle models originate from talented creators within the GTA V modding community, including authors publishing on GTA5-Mods.com and GTAinside.com.
+
+Individual creators and their original releases are documented in **[VEHICLES.md](VEHICLES.md)**.
+
+All third-party models, assets and resources remain subject to their respective creators' rights and usage conditions.
+
+If you are an original author and have questions regarding attribution or the use of your work, please contact the maintainers.
+
+---
+
+## Disclaimer
+
+This is an independent, community-driven modding project.
+
+This project is not affiliated with, endorsed by or officially associated with Rockstar Games or Take-Two Interactive.
+
+Grand Theft Auto VI and all related trademarks and intellectual property belong to their respective owners.
+
+Users are responsible for ensuring that their use of modifications complies with applicable game policies and terms.
+
+---
+
+<p align="center">
+  <strong>VALORIA</strong>
+  <br>
+  <sub>Continuing the project. Improving the experience.</sub>
+</p>
