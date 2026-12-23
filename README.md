@@ -43,8 +43,6 @@ Follow Valoria and stay up to date with the latest development news, updates and
   <a href="https://www.youtube.com/@valoria_fr">YouTube</a>
 </p>
 
----
-
 ## About This Project
 
 This repository is a community continuation of the original **GTA VI Real Vehicles Pack**, initially created by **Politohh**.
