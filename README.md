@@ -27,7 +27,7 @@ Follow Valoria and stay up to date with the latest development news, updates and
   <a href="https://x.com/TomRico5">
     <img src="https://img.shields.io/badge/X-TomRico5-black?style=for-the-badge&logo=x" alt="Follow Valoria on X">
   </a>
-  <a href="https://discord.gg/BASZ5w4bzp">
+  <a href="https://discord.gg/JAhaAT8bnj">
     <img src="https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord">
   </a>
   <a href="https://www.youtube.com/@valoria_fr">
