@@ -25,7 +25,7 @@ The pack includes real-world vehicle replacements, custom private rims, converte
 
 This repository is a community continuation of the original **GTA VI Real Vehicles Pack**, initially created by **Politohh**.
 
-Following the original developer's decision to pause development while waiting for the official release of GTA VI and better modding tools, Valoria is interested in continuing the project and maintaining its development.
+Following the original developer's decision to pause development while waiting for the official release of GTA VI and better modding tools, Valoria is continuing the project and maintaining its development.
 
 Our objective is to preserve the original work while improving the existing pack, addressing known issues and exploring further possibilities for GTA VI vehicle modding.
 
@@ -230,6 +230,30 @@ Individual creators and their original releases are documented in **[VEHICLES.md
 All third-party models, assets and resources remain subject to their respective creators' rights and usage conditions.
 
 If you are an original author and have questions regarding attribution or the use of your work, please contact the maintainers.
+
+---
+
+## Community & Socials
+
+Follow Valoria and stay up to date with the latest development news, updates and announcements.
+
+<p align="center">
+  <a href="https://x.com/TomRico5">
+    <img src="https://img.shields.io/badge/X-TomRico5-black?style=for-the-badge&logo=x" alt="Follow Valoria on X">
+  </a>
+  <a href="https://discord.gg/BASZ5w4bzp">
+    <img src="https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord">
+  </a>
+  <a href="https://www.youtube.com/@valoria_fr">
+    <img src="https://img.shields.io/badge/YouTube-Valoria-red?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe to Valoria on YouTube">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://x.com/TomRico5">X / Twitter</a> •
+  <a href="https://discord.gg/BASZ5w4bzp">Discord</a> •
+  <a href="https://www.youtube.com/@valoria_fr">YouTube</a>
+</p>
 
 ---
 
