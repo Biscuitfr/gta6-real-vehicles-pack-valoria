@@ -33,6 +33,8 @@ The **157-vehicle pack** replaces fictional vehicles in GTA VI with real-world c
 
 ## Installation
 
+**[Download the Valoria v1.0.0 Windows installer (ZIP)](https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria/releases/download/v1.0.0/Valoria-Real-Vehicles-v1.0.0.zip)** · [Release notes and SHA-256](https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria/releases/tag/v1.0.0)
+
 ### Before you start
 
 | Requirement | Details |
@@ -41,43 +43,43 @@ The **157-vehicle pack** replaces fictional vehicles in GTA VI with real-world c
 | Runtime | [Vodka](https://github.com/skuza-oss/vodka) on PC. The original pack was built with 0.8.1. The installer accommodates 0.8.x and 0.9.0+ installation layouts. |
 | Overlay | [OpenSix Lite](https://github.com/OpenSix) mounts the vehicle overlay. The installer retrieves the loader with the pack files. |
 | Optional menu | [Kerosene](https://github.com/ACDevkit/Kerosene) lets you spawn vehicles by name. Install it first if you want the installer to add the vehicle list. |
-| Windows tools | PowerShell and `curl.exe` are used by the installer. |
+| Windows tools | Use Windows PowerShell 5.1 and the Windows system copy of `curl.exe`. Choose local folders without junctions or symbolic links. |
 | Disk space | The installed pack uses about **3.7 GB**. Downloads and extraction need additional temporary space. Allow **9 GB or more** if the extracted repository and game share a drive, plus room for backups. |
 
 > [!WARNING]
-> Close GTA VI and Vodka before installing, toggling or uninstalling. Back up any existing game `mods` and `mods.real-vehicles-off` folders separately. The toggle renames the entire folder and the uninstaller removes both folders, including unrelated mods inside them. The installer’s automatic backup covers only the existing loader and Kerosene vehicle list.
+> Close GTA VI and Vodka before changing the pack. Back up your mods first. The new installer stops if it finds an existing overlay or a different `levels.rpf` size. If the original 157-vehicle pack is already installed, you can use the new toggle and uninstall tools directly. Avoid older uninstallers that remove entire mods folders.
 
 ### Install in three steps
 
-1. On the [repository page](https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria), select **Code → Download ZIP** and extract the ZIP to a writable folder.
-2. Run `install.bat`. When prompted, choose the game folder containing both base archives and the Vodka folder containing `vodka.exe`.
+1. Extract the complete installer ZIP to a writable folder outside the game and Vodka directories. Keep the `scripts` folder beside the three batch files.
+2. Run `install.bat`. It opens the [Valoria Discord invitation](https://discord.gg/JAhaAT8bnj) in your browser. Joining is optional. In the console, enter the game folder containing both base archives and the Vodka folder containing `vodka.exe`. Confirm with `Y`.
 3. Wait for verification to finish before launching GTA VI through Vodka. If you use Kerosene, try a spawn ID such as `tempesta` from the [vehicle list](VEHICLES.md).
 
-The repository ZIP contains the installation scripts and documentation. The installer downloads the overlay separately from [Politohh’s latest release](https://github.com/Politohh/gta6-real-vehicles-pack/releases/latest).
+The installer downloads about 3.71 GB directly from [Politohh’s v1.0.0-wip release](https://github.com/Politohh/gta6-real-vehicles-pack/releases/tag/v1.0.0-wip). If interrupted, rerun it from the same folder to resume. After a checksum failure, move the indicated cache file aside before retrying. The installer ZIP contains no vehicle assets, game archives or loaders.
 
 <details>
 <summary><strong>What the installer changes</strong></summary>
 
-- Downloads the two archive parts, `pack-extras.zip` and `SHA256SUMS.txt`.
+- Downloads the two archive parts and `pack-extras.zip`. Checks them against the [pinned checksums](scripts/payload.sha256) from Politohh.
 - Verifies SHA-256 checksums before and after assembling `levels.o6tail`.
-- Backs up an existing `xinput1_4.dll` and Kerosene `vehicles_captured.txt` under a timestamped `mods-backup-*` folder in the game directory.
+- Moves the existing `xinput1_4.dll` and optional Kerosene `vehicles_captured.txt` to adjacent `.valoria-backup` files. Keep those backups and the game folder’s `.valoria-157.json` record until uninstall. The record contains your local Vodka path and backup hashes. Do not share it.
 - Installs the overlay and audio files in the game’s `mods` folder. Synchronizes the overlay metadata timestamps with the local base archives.
 - Places the OpenSix Lite loader beside `vodka.exe` and copies the spawn list if the Kerosene folder exists.
 
-See [install.ps1](scripts/install.ps1) for the exact operations.
+See [the shared installer code](scripts/valoria.ps1) for the exact operations.
 
 </details>
 
 <details>
 <summary><strong>Manual installation reference</strong></summary>
 
-The [original release](https://github.com/Politohh/gta6-real-vehicles-pack/releases/latest) provides `levels.o6tail.part1`, `levels.o6tail.part2`, `pack-extras.zip` and `SHA256SUMS.txt`. Verify the downloaded files against the checksum list. In **Command Prompt**, combine the two parts in order.
+The [original release](https://github.com/Politohh/gta6-real-vehicles-pack/releases/tag/v1.0.0-wip) provides `levels.o6tail.part1`, `levels.o6tail.part2`, `pack-extras.zip` and `SHA256SUMS.txt`. Verify the downloaded files against the checksum list. In **Command Prompt**, combine the two parts in order.
 
 ```cmd
 copy /b levels.o6tail.part1 + levels.o6tail.part2 levels.o6tail
 ```
 
-Verify the assembled file as well. Assembly alone does not install the overlay. The overlay and loader components must go in their respective game and Vodka directories. The `.o6meta` files must match the local archives. Review [the installation script](scripts/install.ps1) for file placement, backup and timestamp handling before attempting a manual installation.
+Verify the assembled file as well. Assembly alone does not install the overlay. The overlay and loader components must go in their respective game and Vodka directories. The `.o6meta` files must match the local archives. Review [the installation script](scripts/valoria.ps1) for file placement, backup and timestamp handling before attempting a manual installation.
 
 </details>
 
@@ -93,10 +95,10 @@ Close the game and Vodka first. Keep your separate backups of unrelated mods.
 
 | Action | Run | Effect |
 | --- | --- | --- |
-| Disable or re-enable | [toggle.bat](toggle.bat) | Switches the entire game `mods` folder between its active and disabled names. Also renames the Kerosene list when detected. Run again to reverse the switch. |
-| Uninstall | [uninstall.bat](uninstall.bat) | Removes both active and disabled mods folders. Attempts to restore the loader and vehicle list from the latest installer backup when available. |
+| Disable or re-enable | [toggle.bat](toggle.bat) | Moves six verified overlay files between `mods` and `mods.real-vehicles-off` and switches the managed Kerosene list. Run again to reverse the switch. |
+| Uninstall | [uninstall.bat](uninstall.bat) | Removes verified pack files and restores the original loader and menu list when backed up. Leaves unrelated mods in place. |
 
-For the full behavior, read [toggle.ps1](scripts/toggle.ps1) and [uninstall.ps1](scripts/uninstall.ps1).
+Select the same folders used during installation. Verification of the 3.58 GB overlay can take a moment. When managing a legacy installation without a Valoria record, check the suggested timestamped backup before confirming any restore. A modified loader or list may require manual review. See [the shared operations](scripts/valoria.ps1) and [offline installer tests](tests/installer.ps1).
 
 ## Vehicle catalog
 
@@ -157,7 +159,7 @@ Optimization and GTA VI export remain future work. A glTF archive cannot be inst
 
 ## Compatibility and known issues
 
-The pack remains a work in progress. OpenSix Lite may refuse to mount an overlay when the base archives or their metadata differ from the expected build. Other game builds and newer tool combinations require separate testing.
+The pack remains a work in progress. The updated installer has been tested with synthetic files under Windows PowerShell 5.1. In-game verification is still pending. OpenSix Lite may refuse to mount an overlay when the base archives or their metadata differ from the expected build. Other game builds and newer tool combinations require separate testing.
 
 Known issues include visual inconsistencies, collision and handling problems, uneven detail across LODs, and door physics or animation quirks. These areas, along with texture fixes, installer maintenance and compatibility testing, are priorities for future work.
 

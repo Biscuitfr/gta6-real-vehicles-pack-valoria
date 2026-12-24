@@ -1,0 +1,60 @@
+VALORIA REAL VEHICLES  |  WINDOWS INSTALLER v1.0.0  |  157 VEHICLES
+Original pack by Politohh. Community continuation by Valoria.
+https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria
+https://discord.gg/JAhaAT8bnj
+
+FRANÇAIS
+
+Ce ZIP installe les 157 véhicules du pack original de Politohh.
+Il ne contient aucun modèle, chargeur ou fichier du jeu. L'installation
+télécharge environ 3,71 Go depuis la release GitHub de Politohh.
+
+Prérequis : Windows PowerShell 5.1, curl.exe, Vodka, archives Xbox Series
+1.0.2.1 et connexion Internet. Prévoir au moins 9 Go disponibles si le jeu
+et le ZIP extrait sont sur le même disque. Kerosene est facultatif.
+
+1. Ferme le jeu et Vodka. Sauvegarde tes mods. Extrais tout le ZIP dans
+   un dossier accessible en écriture, en dehors du jeu et de Vodka.
+2. Ouvre install.bat. L'invitation Discord Valoria s'ouvre dans ton
+   navigateur. Tu peux fermer cet onglet. Rejoindre le serveur est facultatif.
+3. Dans la console, indique le dossier contenant levels.rpf et packs.rpf,
+   puis celui qui contient vodka.exe. Confirme avec Y.
+4. Attends la fin des vérifications avant de lancer le jeu. Si le réseau
+   coupe, relance install.bat depuis le même dossier pour reprendre.
+
+Si le pack d'origine est déjà installé, tu peux utiliser toggle.bat
+pour le désactiver ou le réactiver et uninstall.bat pour le retirer.
+Ne superpose pas deux installations. Garde les fichiers .valoria-backup
+et .valoria-157.json jusqu'à la désinstallation. Si le programme détecte
+un conflit, conserve tes sauvegardes et vérifie le fichier signalé.
+
+ENGLISH
+
+This ZIP installs Politohh's original 157-vehicle pack. It contains no
+models, loaders or game files. Installation downloads about 3.71 GB
+from Politohh's GitHub release.
+
+Requires Windows PowerShell 5.1, curl.exe, Vodka, Xbox Series 1.0.2.1
+base archives and Internet access. Allow at least 9 GB free on a shared
+drive. Kerosene is optional.
+
+1. Close GTA VI and Vodka. Back up your mods. Extract the entire ZIP to a
+   writable folder outside the game and Vodka folders.
+2. Run install.bat. It opens the Valoria Discord invite in your browser.
+   You can close the tab. Joining the server is optional.
+3. In the console, enter the folder containing levels.rpf and packs.rpf,
+   then the folder containing vodka.exe. Confirm with Y.
+4. Wait for verification before starting the game. If the connection drops,
+   run install.bat again from the same directory to resume.
+
+If the original pack is already installed, use toggle.bat to disable or
+re-enable it and uninstall.bat to remove it. Do not stack installations.
+Keep .valoria-backup files and .valoria-157.json until uninstall.
+If a conflict is detected, keep your backups and check the reported file.
+
+Vehicle list, spawn IDs and source credits / Liste et crédits : VEHICLES.md
+Original release / Pack d'origine
+https://github.com/Politohh/gta6-real-vehicles-pack/releases/tag/v1.0.0-wip
+OpenSix Lite by OpenSix. Vodka by skuza-oss. Kerosene by ACDevkit.
+All third-party assets remain subject to their creators' rights.
+Independent WIP project. No affiliation with Rockstar Games or Take-Two.
