@@ -7,13 +7,14 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-PC-1f2937?style=for-the-badge" alt="PC">
   <img src="https://img.shields.io/badge/Vehicles-157-e66a25?style=for-the-badge" alt="157 vehicles">
-  <img src="https://img.shields.io/badge/Pack-Work%20in%20progress-b45309?style=for-the-badge" alt="Pack in development">
+  <img src="https://img.shields.io/badge/Preview-v1.1.0-b45309?style=for-the-badge" alt="v1.1.0 development preview">
   <img src="https://img.shields.io/badge/Pipeline-In%20development-475569?style=for-the-badge" alt="Pipeline in development">
 </p>
 
 ![Lamborghini Huracán LP 610-4 replacing the Tempesta on a mountain road in GTA VI](screenshots/03-huracan-mountain.jpg)
 
 <p align="center">
+  <a href="#development-preview">v1.1.0 preview</a> ·
   <a href="#installation">Install the pack</a> ·
   <a href="VEHICLES.md">Vehicle list and spawn IDs</a> ·
   <a href="#gallery">Gallery</a> ·
@@ -30,6 +31,19 @@ The **157-vehicle pack** replaces fictional vehicles in GTA VI with real-world c
 | Play with the current pack | Follow the [Windows installation guide](#installation). The pack uses Vodka and OpenSix Lite. No Python or Sketchfab account is required. |
 | Find a vehicle or credit | Open [VEHICLES.md](VEHICLES.md) for all 157 replacements, spawn IDs and source references. |
 | Follow development | Read about [Valoria Pipeline](#valoria-pipeline), the separate Python tools being developed for future replacements. |
+
+## Development preview
+
+**Valoria v1.1.0 is in local testing.** The [public installer](#installation) is still **v1.0.0**. The preview tools and vehicle experiments below are separate from that download.
+
+| Area | What we are testing |
+| --- | --- |
+| Performance | An optional 6 GB VRAM profile turns off neural rendering and lowers texture detail by one step. Changes require confirmation and can be restored. Frame-time gains have yet to be measured. |
+| Installation | A read-only check reports the state of the overlay and its manifest. |
+| Doors | A reversible diagnostic disables redirects for the 42 SUVs and pickups as a group to help isolate door stretching. The Blender tool checks panel weights and deformation cells at both high and medium detail. |
+| Glass and convertible roofs | We are testing how to keep the original panes and roof mechanism when replacing bodywork. Glass damage and roof movement still need in-game verification. |
+
+See the [Valoria Pipeline](#valoria-pipeline) for the conversion workflow and [credits](#credits-and-acknowledgements) for Kagasaki's separate BMW M4 to Cypher conversion example.
 
 ## Installation
 
@@ -51,7 +65,7 @@ The **157-vehicle pack** replaces fictional vehicles in GTA VI with real-world c
 
 ### Install in three steps
 
-1. Extract the complete installer ZIP to a writable folder outside the game and Vodka directories. Keep the `scripts` folder beside the three batch files.
+1. Extract the complete installer ZIP to a writable folder outside the game and Vodka directories. Keep the `scripts` folder beside the batch files.
 2. Run `install.bat`. It opens the [Valoria Discord invitation](https://discord.gg/JAhaAT8bnj) in your browser. Joining is optional. In the console, enter the game folder containing both base archives and the Vodka folder containing `vodka.exe`. Confirm with `Y`.
 3. Wait for verification to finish before launching GTA VI through Vodka. If you use Kerosene, try a spawn ID such as `tempesta` from the [vehicle list](VEHICLES.md).
 
@@ -85,7 +99,7 @@ Verify the assembled file as well. Assembly alone does not install the overlay. 
 
 ### Graphics and loader settings
 
-The original project recommends setting **Vehicle HD Count** in Vodka’s graphics settings to **8–16**, depending on available VRAM. This can improve the detail of nearby traffic and parked vehicles.
+If Vodka reports that VRAM is full, keep **Vehicle HD Count** unchanged while testing a lower texture setting. Compare real frame times over the same route before raising vehicle detail. The earlier recommendation of 8–16 was for systems with spare graphics memory.
 
 When updating Kerosene, preserve the OpenSix Lite `xinput1_4.dll` and check compatibility with your loader configuration, including ViceHook and Kerosene.
 
@@ -153,7 +167,9 @@ The development build has passed **28 offline tests**. Public search and model m
 
 ### Next milestone
 
-A headless Blender Python worker will measure dimensions and triangle counts, inspect materials and textures, and identify possible wheel assemblies. The first validation targets are a synthetic test model and an explicitly authorized vehicle.
+A local Blender panel tool adapts Kagasaki’s deformation-cell approach to separated moving parts. It checks UVs, rebinds specified panels, validates declared budgets and can downsize selected textures in a new Blender file. Validation used synthetic scenes only.
+
+A future full-vehicle inspection worker will measure dimensions and triangle counts, inspect materials and textures, and identify possible wheel assemblies. The first validation targets are a synthetic test model and an explicitly authorized vehicle.
 
 Optimization and GTA VI export remain future work. A glTF archive cannot be installed directly into GTA VI. Export requires a verified toolchain, a documented target build and successful integration tests. The pipeline does not run the legacy installer or write to the game directory.
 
@@ -161,7 +177,9 @@ Optimization and GTA VI export remain future work. A glTF archive cannot be inst
 
 The pack remains a work in progress. The updated installer has been tested with synthetic files under Windows PowerShell 5.1. In-game verification is still pending. OpenSix Lite may refuse to mount an overlay when the base archives or their metadata differ from the expected build. Other game builds and newer tool combinations require separate testing.
 
-Known issues include visual inconsistencies, collision and handling problems, uneven detail across LODs, and door physics or animation quirks. These areas, along with texture fixes, installer maintenance and compatibility testing, are priorities for future work.
+Players have reported doors stretching when opened, the BMW M4 G83 roof disappearing on entry (APOC, `zion2`), glass staying intact after impacts, and distorted dashboard textures. Other open issues include collision, handling and uneven detail across LODs.
+
+For a useful bug report, include the **spawn ID**, the build and overlay version, and a short before-and-after clip. For roof issues, show the parked vehicle, entry, a full open/close cycle and exit. For texture issues, include the camera view, texture setting and VRAM usage.
 
 ## Community
 
@@ -192,6 +210,7 @@ Pull requests are welcome for documented fixes, compatibility findings and catal
 ## Credits and acknowledgements
 
 - **Politohh** created and developed the [original GTA VI Real Vehicles Pack](https://github.com/Politohh/gta6-real-vehicles-pack). The current 157-vehicle pack builds on that work.
+- **Kagasaki** shared the BMW M4 → Cypher conversion example and advice on moving parts, deformation cells, LODs, normals and lights. [GTA6-Mods.fr](https://gta6-mods.fr/en/profile/Kit2222/) · [Instagram](https://www.instagram.com/kawxz?) · Discord `kagasakikoi`. His example and our adaptations of his scripts are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The example excludes models and game files.
 - **Valoria** maintains this community continuation and develops the separate pipeline.
 - **Vehicle creators** supplied the original GTA V community models, including releases on GTA5-Mods.com and GTAinside.com. See [VEHICLES.md](VEHICLES.md) for individual source references and credits.
 - **Tools and dependencies** include [OpenSix](https://github.com/OpenSix), [Vodka](https://github.com/skuza-oss/vodka), [Kerosene](https://github.com/ACDevkit/Kerosene) and [ViceHook](https://github.com/0x000NULL/vicehook).
