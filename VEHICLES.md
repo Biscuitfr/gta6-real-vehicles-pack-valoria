@@ -1,5 +1,7 @@
 # Included Vehicles (157 Total)
 
+> **Archive.** This is the vehicle list of the previous pack, [release v1.0.0](https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria/releases/tag/v1.0.0). Version 2 cars are listed in the [README](README.md).
+
 All 157 replaced GTA VI vehicles, grouped by category, with links to the original GTA V community mod sources.
 
 ## Sedans (Original Pair) (2)

@@ -1,0 +1,11 @@
+BMW M4 Competition, replaces the Cypher in GTA VI build 1.0.2.1.
+
+3D model: "2021 BMW M4 Competition" by Ricy (@ngon_3d), CC BY-NC 4.0
+  https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645
+  Changes by Valoria: split into parts, simplified, fitted to the Cypher, round BMW badges added.
+Conversion method and base scripts: Kagasaki, CC BY-NC-SA 4.0
+Conversion: Valoria
+
+This car is shared under CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Free use only, with these credits. Never sell it or put it behind a paywall.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

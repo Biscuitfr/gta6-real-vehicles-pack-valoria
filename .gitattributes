@@ -1,0 +1,6 @@
+* text=auto
+*.bat text eol=crlf
+START-HERE.txt text eol=crlf
+CREDITS.txt text eol=crlf
+*.bin binary
+*.dll binary
