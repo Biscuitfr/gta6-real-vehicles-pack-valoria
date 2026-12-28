@@ -1,0 +1,11 @@
+Audi RS7 2014, replaces the Animus in GTA VI build 1.0.2.1.
+
+3D model: "Audi RS7 2014" by drbanana, CC BY 4.0
+  https://sketchfab.com/3d-models/audi-rs7-2014-384931e3cff9451db310bc74e45b99b6
+  Changes by Valoria: split into parts, simplified, fitted to the Animus.
+Conversion method and base scripts: Kagasaki, CC BY-NC-SA 4.0
+Conversion: Valoria
+
+This car is shared under CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Free use only, with these credits. Never sell it or put it behind a paywall.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

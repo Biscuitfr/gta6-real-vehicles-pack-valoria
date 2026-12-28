@@ -1,0 +1,11 @@
+Real V8 engine sound for the Animus (Audi RS7) in GTA VI build 1.0.2.1.
+The game shares this sound with the Paragon and the Schafter S: they change too.
+
+Recording: "Audi S6 - engine and exhaust sound", by The Drivers Hub, CC BY 3.0
+  https://www.youtube.com/watch?v=G106vgrWvfc
+  https://creativecommons.org/licenses/by/3.0/
+  The car is an Audi S6 4.0 TFSI V8 with RS7 turbos.
+  Changes by Valoria: short parts selected, cut into engine cycles, fitted to the game's engine speeds.
+  Idle and low engine speeds are computed from the recorded V8. Start and stop sounds stay the game's own.
+Sound conversion: Valoria
+recipe.bin holds only the new data. The installer completes it from the player's own game.

@@ -54,19 +54,25 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🔒 Responsible distribution | No original GTA VI game files included. |
 | 🗑️ Easy uninstallation | Removes the files added by the installer. |
 
+## 🆕 What's New in 2.1.0?
+
+- 🚘 **Two new cars:** Audi RS7 2014 and Ford Mustang 1965.
+- 🔊 **First real engine sound:** a recorded Audi V8 for the RS7.
+- 🎚️ **Choose what you install:** cars and sounds, cars only, or sounds only.
+- 🚀 **LARP More Better 0.9 support.** Cars disappeared after the launcher updated itself? Run the new `install.bat` again. There is no need to uninstall first.
+
 ## 🚘 Vehicle Catalog
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Available_Vehicles-4-ec4899?style=for-the-badge" alt="Available Vehicles">
+  <img src="https://img.shields.io/badge/Available_Vehicles-3-ec4899?style=for-the-badge" alt="Available Vehicles">
   <img src="https://img.shields.io/badge/More_Vehicles-Coming_Soon-blue?style=for-the-badge" alt="Coming Soon">
 </p>
 
 | Real-World Vehicle | GTA VI Replacement | Spawn ID |
 |---|---|---|
 | 🇩🇪 BMW M4 Competition | Übermacht Cypher | `cypher` |
-| 🇩🇪 Porsche 911 GT3 RS | Comet S2 | `comet7` |
-| 🇮🇹 Ferrari Testarossa | Cheetah 1995 | `cheetah2` |
-| 🇩🇪 Porsche Taycan Turbo S | Neon | `neon` |
+| 🇩🇪 Audi RS7 2014 | Animus | `animus` |
+| 🇺🇸 Ford Mustang 1965 | Dominator 1965 | `dominatorclassic` |
 
 ### 🏎️ BMW M4 Competition
 
@@ -78,26 +84,32 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 - **Original license:** CC BY-NC 4.0.
 - **Conversion:** Valoria Mods.
 
-### 🏎️ Porsche 911 GT3 RS
+### 🏎️ Audi RS7 2014
 
-- **Manufacturer:** Porsche.
-- **Replacement:** Comet S2.
-- **Spawn ID:** `comet7`.
+- **Replacement:** Animus.
+- **Spawn ID:** `animus`.
+- **Engine sound:** real V8, included.
+- **Original creator:** [drbanana](https://sketchfab.com/drbanana).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/audi-rs7-2014-384931e3cff9451db310bc74e45b99b6).
+- **Original license:** CC BY 4.0.
 - **Conversion:** Valoria Mods.
 
-### 🏎️ Ferrari Testarossa
+### 🏎️ Ford Mustang 1965
 
-- **Manufacturer:** Ferrari.
-- **Replacement:** Cheetah 1995.
-- **Spawn ID:** `cheetah2`.
+- **Replacement:** Dominator 1965.
+- **Spawn ID:** `dominatorclassic`.
+- **Original creator:** [Pooya_dh](https://sketchfab.com/Pooya_dh).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943).
+- **Original license:** CC BY-NC 4.0.
 - **Conversion:** Valoria Mods.
 
-### 🏎️ Porsche Taycan Turbo S
+## 🔊 Engine Sounds
 
-- **Manufacturer:** Porsche.
-- **Replacement:** Neon.
-- **Spawn ID:** `neon`.
-- **Conversion:** Valoria Mods.
+| Sound | Heard on | Recording |
+|---|---|---|
+| Audi 4.0 TFSI V8 | Animus (RS7), and also the Paragon and Schafter S, which share it in the game | [The Drivers Hub](https://www.youtube.com/watch?v=G106vgrWvfc), CC BY 3.0 |
+
+Sounds work with or without the cars. More are in progress.
 
 > 🚧 More vehicles are planned and will be introduced progressively once their models are cleared for redistribution and prepared for integration.
 
@@ -107,13 +119,14 @@ Before installing Valoria Real Vehicles, make sure you meet the following requir
 
 - 💻 Windows PC.
 - 🎮 GTA VI build **1.0.2.1**.
-- 📁 An unmodified `levels.rpf` archive.
+- 📁 Unmodified `levels.rpf` and `audio.rpf` archives.
 - 🚀 LARP More Better, VODKA or SHADDER.
 
 ### 🔌 Launcher Compatibility
 
 | Launcher | Status |
 |---|---|
+| LARP More Better 0.9.1 | 🟢 Tested in-game |
 | LARP More Better 0.8.1 | 🟢 Tested in-game |
 | VODKA | 🟡 Installer supported — in-game testing pending |
 | SHADDER 11.5 | 🟡 Installer supported — in-game testing pending |
@@ -134,18 +147,25 @@ Community feedback is welcome to help us improve compatibility.
 
 ### 🛠️ Installation Instructions
 
-1. Download `Valoria-Real-Vehicles-v2.0.0.zip`.
+1. Download `Valoria-Real-Vehicles-v2.1.0.zip`.
 2. Extract the entire ZIP outside your game directory.
 3. Close GTA VI and your launcher completely.
 4. Run `install.bat`.
 5. Select your launcher or type `F` to manually select its folder.
-6. Type `Y` to confirm the installation.
-7. If your game is not detected, select the folder containing `levels.rpf`.
-8. Launch GTA VI and spawn your desired vehicle.
+6. Choose cars and sounds, cars only, or sounds only.
+7. Type `Y` to confirm the installation.
+8. If your game is not detected, select the folder containing `levels.rpf`.
+9. Launch GTA VI and spawn your desired vehicle.
 
 The installer also opens the official Valoria Discord invitation in your browser. Joining is entirely optional.
 
 > 🛡️ Your original game files are only read, never modified.
+
+## 🔄 Updating from 2.0.0
+
+Close the game and your launcher, then run the new `install.bat`. It updates the loader and adds what is missing.
+
+With LARP More Better 0.9, the installer uses the launcher's main folder instead of `bin`. Only the cars of the new download are installed there.
 
 ## 🔄 Upgrading from Version 1
 
@@ -170,7 +190,7 @@ The legacy pack remains available but is no longer actively maintained.
 
 Valoria Real Vehicles uses a non-destructive approach to vehicle replacement.
 
-The installer reads and verifies the required vehicle data from your original `levels.rpf` archive. It then combines that data with the distributed conversion files to generate replacement vehicles locally on your computer.
+The installer reads and verifies the required vehicle data from your original `levels.rpf` and `audio.rpf` archives. It then combines that data with the distributed conversion files to generate replacement vehicles locally on your computer.
 
 The generated vehicles are loaded at runtime through the dedicated car pack loader.
 
@@ -179,7 +199,7 @@ The generated vehicles are loaded at runtime through the dedicated car pack load
 ```text
 Launcher/
 ├── cars/
-│   └── Vehicle folders/
+│   └── Vehicle and sound folders/
 └── mods/
     └── VODKA-CarPacks.dll
 ```
@@ -231,6 +251,12 @@ Valoria Real Vehicles remains under active development. Some limitations exist d
 - One exhaust option retains its original position.
 - One roof scoop may appear incorrectly positioned.
 
+### Ford Mustang 1965
+
+- Wheels and tuning parts are the game's own.
+- The left gauge stays black.
+- White stripes take the body colour.
+
 These limitations will be investigated as development progresses.
 
 ## 🗺️ Development Roadmap
@@ -244,13 +270,15 @@ These limitations will be investigated as development progresses.
 - [x] Unified installer and uninstaller.
 - [x] Vehicle conflict detection.
 - [x] BMW M4 Competition.
-- [x] Porsche 911 GT3 RS.
-- [x] Ferrari Testarossa.
-- [x] Porsche Taycan Turbo S.
+- [x] Audi RS7 2014.
+- [x] Ford Mustang 1965.
+- [x] First real engine sound.
+- [x] LARP More Better 0.9 support.
 
 ### 🚧 Upcoming
 
 - [ ] Expand the vehicle catalog.
+- [ ] More real engine sounds.
 - [ ] Complete VODKA compatibility testing.
 - [ ] Complete SHADDER compatibility testing.
 - [ ] Improve collision deformation.
@@ -324,9 +352,10 @@ Valoria Real Vehicles would not be possible without the talented creators, devel
 | Contributor | Contribution |
 |---|---|
 | 🎨 **[Ricy (@ngon_3d)](https://sketchfab.com/ngon_3d)** | Original BMW M4 Competition 3D model |
-| 🎨 **VTDAT23** | Original 3D vehicle model |
-| 🎨 **outpiston** | Original 3D vehicle model |
-| 🎨 **VuckyZ123** | Original 3D vehicle model |
+| 🎨 **[drbanana](https://sketchfab.com/drbanana)** | Original Audi RS7 2014 3D model |
+| 🎨 **[Pooya_dh](https://sketchfab.com/Pooya_dh)** | Original Ford Mustang 1965 3D model |
+| 🔊 **The Drivers Hub** | Audi V8 engine recording |
+| 🎨 **VTDAT23, outpiston, VuckyZ123** | 3D models used in version 2.0.0 |
 | 🛠️ **[Kagasaki](https://gta6-mods.fr/en/profile/Kit2222/)** | Conversion methods, scripts and technical guidance |
 | ⚙️ **[Zelbrad](https://github.com/Zelbrad)** | VIda LARP car pack format |
 | 🔌 **VODKA-CarPacks** | Runtime vehicle pack loader |
@@ -337,6 +366,9 @@ Valoria Real Vehicles would not be possible without the talented creators, devel
 ### 🔗 Original Resources
 
 - [2021 BMW M4 Competition — Ricy](https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645)
+- [Audi RS7 2014 — drbanana](https://sketchfab.com/3d-models/audi-rs7-2014-384931e3cff9451db310bc74e45b99b6)
+- [Ford Mustang 1965 — Pooya_dh](https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943)
+- [Audi S6 engine and exhaust sound — The Drivers Hub](https://www.youtube.com/watch?v=G106vgrWvfc)
 - [Kagasaki — GTA6-Mods.fr](https://gta6-mods.fr/en/profile/Kit2222/)
 - [VIda LARP — Zelbrad](https://github.com/Zelbrad/VIda-R34)
 - [Original GTA VI Real Vehicles Pack — Politohh](https://github.com/Politohh/gta6-real-vehicles-pack)
@@ -354,6 +386,9 @@ Full credit for all original models, tools and resources belongs to their respec
 | Component | License |
 |---|---|
 | Original BMW M4 3D model | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Original Ford Mustang 1965 3D model | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Original Audi RS7 2014 3D model | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Original Audi V8 recording | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Valoria vehicle conversions | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | Scripts and tests | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | VODKA-CarPacks loader | GPL-3.0-or-later |

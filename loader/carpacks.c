@@ -17,6 +17,13 @@
  *    file's bytes, uncompressed) and passed on. Everything else is passed on
  *    as it came. The archives on disk are never touched.
  *
+ * LARP More Better 0.9 and later run the game as larp.exe itself, with no
+ * larp-image-*.dll: there the same DStorageGetFactory is taken from the
+ * engine's own larp_hal.dll once its storage layer is registered. The queue
+ * method table and the requests are the same as before, but its file objects
+ * hold Microsoft's DirectStorage files, not Windows handles: an archive is
+ * known there by its exact size, which the object carries.
+ *
  * Matching, as VIda: a read at that offset producing that many bytes (a plain
  * read's source size, a compressed read's destination size) of a file whose
  * name ends with the manifest's archive suffix.
@@ -30,7 +37,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#define CARPACKS_VERSION "1.0.0"
+#define CARPACKS_VERSION "1.1.1"
 
 /* ---- VODKA's DirectStorage emulation (crates/larp-hle/src/modules/dstorage.rs) ---- */
 
@@ -77,7 +84,7 @@ static const GUID FACTORY_IID = {0x62959d11, 0xd45f, 0x4884, {0xa0, 0xa3, 0xf7, 
  * File's field order is the compiler's, so the handle's place is found once,
  * by looking for a handle to the archive a manifest names. */
 #define FILE_SCAN_FROM 0x18
-#define FILE_SCAN_TO 0xa0
+#define FILE_SCAN_TO 0x200
 
 /* ---- log ---- */
 
@@ -111,6 +118,7 @@ static void say(const char *fmt, ...) {
 typedef struct Entry {
     uint64_t offset;
     uint32_t size;
+    uint64_t archive_size;  /* LARP More Better 0.9+: the archive's size, ~0 if unknown; else 0 */
     char suffix[128];       /* lower case, backslashes */
     wchar_t path[MAX_PATH]; /* the replacement */
     void *volatile bytes;   /* loaded on first use, kept */
@@ -186,27 +194,24 @@ static int by_offset(const void *a, const void *b) {
     return x->size < y->size ? -1 : x->size > y->size;
 }
 
-static void load_manifests(void) {
-    wchar_t exe[MAX_PATH], cars[MAX_PATH], pattern[MAX_PATH], dir[MAX_PATH], manifest[MAX_PATH];
-    wchar_t *slash;
+/* Loads every pack of `cars`, except those `other` (loaded before) also has. */
+static int load_folder(const wchar_t *cars, const wchar_t *other) {
+    wchar_t pattern[MAX_PATH], dir[MAX_PATH], manifest[MAX_PATH];
     WIN32_FIND_DATAW fd;
     HANDLE find;
-    GetModuleFileNameW(NULL, exe, MAX_PATH);
-    slash = wcsrchr(exe, L'\\');
-    if (slash) *slash = 0;
-    swprintf_s(cars, MAX_PATH, L"%s\\cars", exe);
     swprintf_s(pattern, MAX_PATH, L"%s\\*", cars);
     find = FindFirstFileW(pattern, &fd);
-    if (find == INVALID_HANDLE_VALUE) {
-        say("no cars folder beside the exe (%ls); nothing to do", cars);
-        return;
-    }
+    if (find == INVALID_HANDLE_VALUE) return 0;
     do {
         FILE *f;
         char line[2048];
         size_t before = g_count;
         if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
         if (fd.cFileName[0] == L'.' || fd.cFileName[0] == L'_' || fd.cFileName[0] == L'-') continue;
+        if (other) {
+            swprintf_s(manifest, MAX_PATH, L"%s\\%s\\patches.txt", other, fd.cFileName);
+            if (GetFileAttributesW(manifest) != INVALID_FILE_ATTRIBUTES) continue;
+        }
         swprintf_s(dir, MAX_PATH, L"%s\\%s", cars, fd.cFileName);
         swprintf_s(manifest, MAX_PATH, L"%s\\patches.txt", dir);
         if (_wfopen_s(&f, manifest, L"rb") != 0 || !f) continue;
@@ -215,6 +220,29 @@ static void load_manifests(void) {
         say("pack %ls: %u reads replaced", fd.cFileName, (unsigned)(g_count - before));
     } while (FindNextFileW(find, &fd));
     FindClose(find);
+    return 1;
+}
+
+/* The cars folder beside this DLL's mods folder, then the one beside the exe
+ * (the same folder, except when LARP runs from bin with its mods one level up). */
+static void load_manifests(void) {
+    wchar_t mine[MAX_PATH], exe[MAX_PATH];
+    wchar_t *slash;
+    int i, found, same;
+    GetModuleFileNameW(g_self, mine, MAX_PATH);
+    for (i = 0; i < 2; i++) {
+        slash = wcsrchr(mine, L'\\');
+        if (slash) *slash = 0;
+    }
+    GetModuleFileNameW(NULL, exe, MAX_PATH);
+    slash = wcsrchr(exe, L'\\');
+    if (slash) *slash = 0;
+    wcscat_s(mine, MAX_PATH, L"\\cars");
+    wcscat_s(exe, MAX_PATH, L"\\cars");
+    same = _wcsicmp(mine, exe) == 0;
+    found = load_folder(mine, NULL);
+    if (!same) found |= load_folder(exe, found ? mine : NULL);
+    if (!found) say("no cars folder beside the exe or the mods folder (%ls); nothing to do", mine);
     if (g_count) qsort(g_entries, g_count, sizeof(Entry), by_offset);
 }
 
@@ -308,6 +336,61 @@ static const char *archive_of(const void *object, const char *suffix) {
     return ends_with(g_names[i].name, suffix) ? g_names[i].name : NULL;
 }
 
+/* LARP More Better 0.9+: the listed archives' sizes, from the game folder the
+ * engine uses (LARP_GAME_DIR, else the text file its setup writes). */
+static int read_game_dir(wchar_t *dir) {
+    static const wchar_t *const NAMES[] = {L"larp-game-dir.txt", L"native-vi-game-dir.txt"};
+    wchar_t exe[MAX_PATH], path[MAX_PATH];
+    char text[MAX_PATH * 3 + 1];
+    wchar_t *slash;
+    DWORD n = GetEnvironmentVariableW(L"LARP_GAME_DIR", dir, MAX_PATH);
+    int i;
+    if (n && n < MAX_PATH) return 1;
+    GetModuleFileNameW(NULL, exe, MAX_PATH);
+    slash = wcsrchr(exe, L'\\');
+    if (slash) *slash = 0;
+    for (i = 0; i < 2; i++) {
+        FILE *f;
+        size_t got;
+        swprintf_s(path, MAX_PATH, L"%s\\%s", exe, NAMES[i]);
+        if (_wfopen_s(&f, path, L"rb") != 0 || !f) continue;
+        got = fread(text, 1, sizeof text - 1, f);
+        fclose(f);
+        while (got && (text[got - 1] == '\r' || text[got - 1] == '\n')) got--;
+        text[got] = 0;
+        if (got && MultiByteToWideChar(CP_UTF8, 0, text, -1, dir, MAX_PATH)) return 1;
+    }
+    wcscpy_s(dir, MAX_PATH, exe); /* as the engine does */
+    return 1;
+}
+
+static void find_archive_sizes(void) {
+    wchar_t dir[MAX_PATH], path[MAX_PATH];
+    size_t i, k;
+    if (!read_game_dir(dir)) return;
+    for (i = 0; i < g_count; i++) {
+        WIN32_FILE_ATTRIBUTE_DATA info;
+        uint64_t size = 0;
+        if (g_entries[i].archive_size) continue;
+        swprintf_s(path, MAX_PATH, L"%s\\%hs", dir, g_entries[i].suffix);
+        if (GetFileAttributesExW(path, GetFileExInfoStandard, &info))
+            size = ((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow;
+        if (size) say("archive %s: %llu bytes", g_entries[i].suffix, size);
+        else say("archive %s not found in the game folder (%ls)", g_entries[i].suffix, dir);
+        for (k = i; k < g_count; k++)
+            if (!g_entries[k].archive_size && strcmp(g_entries[k].suffix, g_entries[i].suffix) == 0)
+                g_entries[k].archive_size = size ? size : ~0ull;
+    }
+}
+
+/* Whether the engine's file object carries this archive size. */
+static int holds_size(const void *object, uint64_t size) {
+    LONG o;
+    for (o = 0x10; o < 0x100; o += 8)
+        if ((uint64_t)(uintptr_t)handle_at(object, o) == size) return 1;
+    return 0;
+}
+
 /* ---- replacement bytes ---- */
 
 static void *bytes_of(Entry *e) {
@@ -358,8 +441,14 @@ static void __stdcall enqueue_hook(void *queue, const Request *r) {
             Request m;
             LONG n;
             if (e->size != size) continue;
-            archive = archive_of(r->source, e->suffix);
-            if (!archive) continue;
+            /* the size is only set for engines whose objects carry it */
+            archive = e->archive_size && holds_size(r->source, e->archive_size) ? e->suffix : archive_of(r->source, e->suffix);
+            if (!archive) {
+                static volatile LONG told;
+                if (InterlockedIncrement(&told) <= 5)
+                    say("a listed read (0x%llx, %u bytes) came from a file that is not %s, or that could not be identified", r->offset, size, e->suffix);
+                continue;
+            }
             bytes = bytes_of(e);
             if (!bytes) break;
             m = *r;
@@ -462,43 +551,49 @@ static DWORD WINAPI worker(LPVOID unused) {
     }
 }
 
+/* LARP More Better 0.9+: the factory function of the engine's HAL, once the
+ * engine has registered its own behind it. */
+static GetFactoryFn native_factory(HMODULE hal) {
+    typedef int(__stdcall *RegisteredFn)(void);
+    RegisteredFn registered = (RegisteredFn)GetProcAddress(hal, "nvi_hal_is_backend_registered");
+    GetFactoryFn get = (GetFactoryFn)GetProcAddress(hal, "DStorageGetFactory");
+    int i;
+    if (!get) {
+        say("the engine's HAL has no DStorageGetFactory; car packs are off");
+        return NULL;
+    }
+    for (i = 0; i < 12000; i++) {
+        void *factory = NULL;
+        if ((!registered || registered()) && get(&FACTORY_IID, &factory) >= 0 && factory) return get;
+        Sleep(10);
+    }
+    say("the engine's DirectStorage was never registered; car packs are off");
+    return NULL;
+}
+
+static GetFactoryFn hosted_factory(HMODULE image);
+
 static DWORD WINAPI install(void) {
-    HMODULE image = NULL;
-    void **slot = NULL;
-    uint8_t *lo, *hi;
-    IMAGE_NT_HEADERS64 *nt;
+    HMODULE image = NULL, hal = NULL;
     GetFactoryFn get_factory;
     void *factory = NULL, *queue = NULL;
     void ***table;
     QueueDesc desc;
     int i;
-    for (i = 0; i < 6000 && !image; i++) {
+    for (i = 0; i < 6000 && !image && !hal; i++) {
         image = find_game_image();
-        if (!image) Sleep(10);
+        if (!image) hal = GetModuleHandleW(L"larp_hal.dll");
+        if (!image && !hal) hal = GetModuleHandleW(L"native_vi_hal.dll");
+        if (!image && !hal) Sleep(10);
     }
-    if (!image) {
-        say("the game image (larp-image-*.dll) never appeared; is this VODKA?");
+    if (!image && !hal) {
+        say("the game (larp-image-*.dll or larp_hal.dll) never appeared; this launcher is not supported");
         return 1;
     }
-    slot = factory_slot(image);
-    if (!slot) {
-        say("the game's DStorageGetFactory import was not found; car packs are off");
-        return 1;
-    }
-    nt = (IMAGE_NT_HEADERS64 *)((uint8_t *)image + ((IMAGE_DOS_HEADER *)image)->e_lfanew);
-    lo = (uint8_t *)image;
-    hi = lo + nt->OptionalHeader.SizeOfImage;
-    /* Until VODKA binds it, the slot holds the name's RVA (a small number). */
-    get_factory = NULL;
-    for (i = 0; i < 12000 && !get_factory; i++) {
-        uint8_t *at = (uint8_t *)*(void *volatile *)slot;
-        if (is_code_outside(at, lo, hi)) get_factory = (GetFactoryFn)at;
-        else Sleep(5);
-    }
-    if (!get_factory) {
-        say("the game's imports were never bound; car packs are off");
-        return 1;
-    }
+    say(image ? "engine: game image loaded by the launcher" : "engine: native larp.exe (LARP More Better 0.9 or later)");
+    get_factory = image ? hosted_factory(image) : native_factory(hal);
+    if (!get_factory) return 1;
+    if (hal) find_archive_sizes();
     if (get_factory(&FACTORY_IID, &factory) < 0 || !factory) {
         say("DStorageGetFactory failed; car packs are off");
         return 1;
@@ -517,11 +612,39 @@ static DWORD WINAPI install(void) {
         say("the queue method table could not be written; car packs are off");
         g_enqueue = NULL;
     } else {
-        say("hooked VODKA's EnqueueRequest (table %p); car packs are on, %u reads listed", (void *)table, (unsigned)g_count);
+        say("hooked EnqueueRequest (table %p); car packs are on, %u reads listed", (void *)table, (unsigned)g_count);
     }
     ((QueueFn)table[QUEUE_SLOT_CLOSE])(queue);
     ((QueueFn)table[QUEUE_SLOT_RELEASE])(queue);
     return 0;
+}
+
+static GetFactoryFn hosted_factory(HMODULE image) {
+    void **slot;
+    uint8_t *lo, *hi;
+    IMAGE_NT_HEADERS64 *nt;
+    GetFactoryFn get_factory;
+    int i;
+    slot = factory_slot(image);
+    if (!slot) {
+        say("the game's DStorageGetFactory import was not found; car packs are off");
+        return NULL;
+    }
+    nt = (IMAGE_NT_HEADERS64 *)((uint8_t *)image + ((IMAGE_DOS_HEADER *)image)->e_lfanew);
+    lo = (uint8_t *)image;
+    hi = lo + nt->OptionalHeader.SizeOfImage;
+    /* Until VODKA binds it, the slot holds the name's RVA (a small number). */
+    get_factory = NULL;
+    for (i = 0; i < 12000 && !get_factory; i++) {
+        uint8_t *at = (uint8_t *)*(void *volatile *)slot;
+        if (is_code_outside(at, lo, hi)) get_factory = (GetFactoryFn)at;
+        else Sleep(5);
+    }
+    if (!get_factory) {
+        say("the game's imports were never bound; car packs are off");
+        return NULL;
+    }
+    return get_factory;
 }
 
 BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
