@@ -8,3 +8,4 @@ cl /nologo /W3 /MT /LD /DHAL "%S%engine.c" /Fe:larp_hal.dll || exit /b 1
 cl /nologo /W3 /MT /LD /DHAL /DREADY "%S%engine.c" /Fe:storage.dll || exit /b 1
 cl /nologo /W3 /MT /LD /DIMAGE "%S%engine.c" /Fe:larp-image-test.dll /link storage.lib || exit /b 1
 cl /nologo /W3 /MT "%S%engine.c" /Fe:larp.exe || exit /b 1
+cl /nologo /W3 /MT /DNATIVE "%S%engine.c" /Fe:test-native.exe /link ntdll.lib || exit /b 1

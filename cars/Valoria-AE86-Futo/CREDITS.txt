@@ -1,0 +1,11 @@
+Toyota AE86 Sprinter Trueno, replaces the Futo in GTA VI build 1.0.2.1.
+
+3D model: "Toyota AE86 Sprinter Trueno Zenki" by Martin Trafas (TinoD2), CC BY 4.0
+  https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
+  Changes by Valoria: split into parts, simplified, fitted to the Futo, made left-hand drive, number plate removed.
+Conversion method and base scripts: Kagasaki, CC BY-NC-SA 4.0
+Conversion: Valoria
+
+This car is shared under CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Free use only, with these credits. Never sell it or put it behind a paywall.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

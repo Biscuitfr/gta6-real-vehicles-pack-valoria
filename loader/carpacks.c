@@ -24,6 +24,15 @@
  * hold Microsoft's DirectStorage files, not Windows handles: an archive is
  * known there by its exact size, which the object carries.
  *
+ * The native engines (Tequila Native, Vodka Continued Native) have no
+ * DirectStorage at all: they read the archives themselves and unpack each
+ * block from its stored bytes. There the engine's own imports of ReadFile and
+ * NtReadFile are replaced: after a real read, the part of it that holds a
+ * listed block is overwritten with that block's stored form, car\<offset>.z,
+ * a zlib stream of exactly the stored size that the installer made on this PC
+ * (sound banks are stored as they are). The same is the fallback in the other
+ * engines, for a listed block that is read past their DirectStorage.
+ *
  * Matching, as VIda: a read at that offset producing that many bytes (a plain
  * read's source size, a compressed read's destination size) of a file whose
  * name ends with the manifest's archive suffix.
@@ -37,7 +46,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#define CARPACKS_VERSION "1.1.1"
+#define CARPACKS_VERSION "1.2.0"
 
 /* ---- VODKA's DirectStorage emulation (crates/larp-hle/src/modules/dstorage.rs) ---- */
 
@@ -89,6 +98,7 @@ static const GUID FACTORY_IID = {0x62959d11, 0xd45f, 0x4884, {0xa0, 0xa3, 0xf7, 
 /* ---- log ---- */
 
 static HMODULE g_self;
+static int g_native; /* an engine that reads the archives itself */
 static CRITICAL_SECTION g_log_lock;
 static wchar_t g_log_path[MAX_PATH];
 
@@ -123,10 +133,15 @@ typedef struct Entry {
     wchar_t path[MAX_PATH]; /* the replacement */
     void *volatile bytes;   /* loaded on first use, kept */
     volatile LONG failed;
+    uint32_t stored;        /* its bytes in the archive; 0 if there is no stored form */
+    int raw;                /* stored as it is: the stored form is the replacement itself */
+    void *volatile packed;  /* the stored form, loaded on first use, kept */
+    volatile LONG packed_failed;
 } Entry;
 
 static Entry *g_entries;
 static size_t g_count, g_cap;
+static uint32_t g_max_stored;
 
 static void lower_slashes(char *s) {
     for (; *s; s++) {
@@ -141,6 +156,16 @@ static char *trim(char *s) {
     e = s + strlen(s);
     while (e > s && (e[-1] == ' ' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0;
     return s;
+}
+
+/* car\<offset>.bin -> car\<offset>.z */
+static int packed_path(const Entry *e, wchar_t *out) {
+    wchar_t *dot;
+    wcscpy_s(out, MAX_PATH, e->path);
+    dot = wcsrchr(out, L'.');
+    if (!dot || _wcsicmp(dot, L".bin") != 0) return 0;
+    wcscpy_s(dot, MAX_PATH - (dot - out), L".z");
+    return 1;
 }
 
 static int add_line(char *line, const wchar_t *dir) {
@@ -177,6 +202,14 @@ static int add_line(char *line, const wchar_t *dir) {
         wcscpy_s(e.path, MAX_PATH, wfile);
     else if (swprintf_s(e.path, MAX_PATH, L"%s\\%s", dir, wfile) < 0)
         return 0;
+    e.raw = strcmp(e.suffix, "audio.rpf") == 0;
+    if (e.raw) e.stored = e.size;
+    else {
+        WIN32_FILE_ATTRIBUTE_DATA info;
+        wchar_t packed[MAX_PATH];
+        if (packed_path(&e, packed) && GetFileAttributesExW(packed, GetFileExInfoStandard, &info) && !info.nFileSizeHigh) e.stored = info.nFileSizeLow;
+    }
+    if (e.stored > g_max_stored) g_max_stored = e.stored;
     if (g_count == g_cap) {
         size_t cap = g_cap ? g_cap * 2 : 256;
         Entry *grown = (Entry *)realloc(g_entries, cap * sizeof(Entry));
@@ -205,7 +238,8 @@ static int load_folder(const wchar_t *cars, const wchar_t *other) {
     do {
         FILE *f;
         char line[2048];
-        size_t before = g_count;
+        size_t before = g_count, k;
+        unsigned bare = 0;
         if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
         if (fd.cFileName[0] == L'.' || fd.cFileName[0] == L'_' || fd.cFileName[0] == L'-') continue;
         if (other) {
@@ -217,7 +251,9 @@ static int load_folder(const wchar_t *cars, const wchar_t *other) {
         if (_wfopen_s(&f, manifest, L"rb") != 0 || !f) continue;
         while (fgets(line, sizeof line, f)) add_line(line, dir);
         fclose(f);
+        for (k = before; k < g_count; k++) bare += !g_entries[k].stored;
         say("pack %ls: %u reads replaced", fd.cFileName, (unsigned)(g_count - before));
+        if (bare && g_native) say("  %u of them have no .z file, which this native engine needs: install this pack again with the Valoria installer", bare);
     } while (FindNextFileW(find, &fd));
     FindClose(find);
     return 1;
@@ -393,37 +429,47 @@ static int holds_size(const void *object, uint64_t size) {
 
 /* ---- replacement bytes ---- */
 
-static void *bytes_of(Entry *e) {
-    void *bytes = e->bytes;
+static void *load(const wchar_t *path, uint32_t size, void *volatile *kept, volatile LONG *failed) {
+    void *bytes = *kept;
     HANDLE f;
     LARGE_INTEGER len;
     DWORD got = 0;
     if (bytes) return bytes;
-    if (e->failed) return NULL;
-    f = CreateFileW(e->path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (*failed) return NULL;
+    f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) {
-        if (!InterlockedExchange(&e->failed, 1)) say("cannot open %ls; the archive's bytes are read", e->path);
+        if (!InterlockedExchange(failed, 1)) say("cannot open %ls; the archive's bytes are read", path);
         return NULL;
     }
-    if (!GetFileSizeEx(f, &len) || len.QuadPart != e->size) {
+    if (!GetFileSizeEx(f, &len) || len.QuadPart != size) {
         CloseHandle(f);
-        if (!InterlockedExchange(&e->failed, 1))
-            say("%ls is %lld bytes, the manifest says %u; the archive's bytes are read", e->path, len.QuadPart, e->size);
+        if (!InterlockedExchange(failed, 1))
+            say("%ls is %lld bytes, %u expected; the archive's bytes are read", path, len.QuadPart, size);
         return NULL;
     }
-    bytes = VirtualAlloc(NULL, e->size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-    if (!bytes || !ReadFile(f, bytes, e->size, &got, NULL) || got != e->size) {
+    bytes = VirtualAlloc(NULL, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    if (!bytes || !ReadFile(f, bytes, size, &got, NULL) || got != size) {
         CloseHandle(f);
         if (bytes) VirtualFree(bytes, 0, MEM_RELEASE);
-        if (!InterlockedExchange(&e->failed, 1)) say("cannot read %ls; the archive's bytes are read", e->path);
+        if (!InterlockedExchange(failed, 1)) say("cannot read %ls; the archive's bytes are read", path);
         return NULL;
     }
     CloseHandle(f);
-    if (InterlockedCompareExchangePointer(&e->bytes, bytes, NULL) != NULL) {
+    if (InterlockedCompareExchangePointer(kept, bytes, NULL) != NULL) {
         VirtualFree(bytes, 0, MEM_RELEASE);
-        bytes = e->bytes;
+        bytes = *kept;
     }
     return bytes;
+}
+
+static void *bytes_of(Entry *e) { return load(e->path, e->size, &e->bytes, &e->failed); }
+
+/* The block as the archive would store it. */
+static void *stored_of(Entry *e) {
+    wchar_t path[MAX_PATH];
+    if (e->raw) return bytes_of(e);
+    if (e->packed) return e->packed;
+    return packed_path(e, path) ? load(path, e->stored, &e->packed, &e->packed_failed) : NULL;
 }
 
 /* ---- the hook ---- */
@@ -467,16 +513,206 @@ static void __stdcall enqueue_hook(void *queue, const Request *r) {
     g_enqueue(queue, r);
 }
 
+/* ---- native engines: the archives' own bytes ---- */
+
+typedef struct IoStatus {
+    union {
+        LONG status;
+        void *pointer;
+    } u;
+    ULONG_PTR information;
+} IoStatus;
+typedef BOOL(WINAPI *ReadFileFn)(HANDLE, LPVOID, DWORD, LPDWORD, LPOVERLAPPED);
+typedef LONG(NTAPI *NtReadFileFn)(HANDLE, HANDLE, void *, void *, IoStatus *, void *, ULONG, LARGE_INTEGER *, ULONG *);
+#define NT_PENDING 0x103L
+
+static ReadFileFn g_read_file;
+static NtReadFileFn g_nt_read_file;
+static volatile LONG g_overlaid;
+
+/* First entry that may hold a byte at or after `at`. */
+static size_t first_near(uint64_t at) {
+    uint64_t from = at > g_max_stored ? at - g_max_stored : 0;
+    size_t lo = 0, hi = g_count;
+    while (lo < hi) {
+        size_t mid = (lo + hi) / 2;
+        if (g_entries[mid].offset < from) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+
+/* Whether a read of these bytes of some file may hold a listed block. */
+static int may_hold(uint64_t at, uint64_t len) {
+    size_t k;
+    for (k = first_near(at); k < g_count && g_entries[k].offset < at + len; k++)
+        if (g_entries[k].stored && g_entries[k].offset + g_entries[k].stored > at) return 1;
+    return 0;
+}
+
+/* `got` bytes of `file` from `at` on are in `out`: listed blocks go over them. */
+static void overlay(HANDLE file, uint64_t at, uint8_t *out, uint64_t got) {
+    char name[MAX_PATH * 3];
+    size_t k;
+    int named = 0;
+    for (k = first_near(at); k < g_count && g_entries[k].offset < at + got; k++) {
+        Entry *e = &g_entries[k];
+        uint64_t from, to;
+        const uint8_t *bytes;
+        LONG n;
+        if (!e->stored || e->offset + e->stored <= at) continue;
+        if (!named) {
+            if (!handle_name(file, name, sizeof name)) return;
+            named = 1;
+        }
+        if (!ends_with(name, e->suffix)) continue;
+        bytes = (const uint8_t *)stored_of(e);
+        if (!bytes) continue;
+        from = e->offset > at ? e->offset : at;
+        to = e->offset + e->stored < at + got ? e->offset + e->stored : at + got;
+        memcpy(out + (from - at), bytes + (from - e->offset), (size_t)(to - from));
+        n = InterlockedIncrement(&g_overlaid);
+        if (n <= 40 || (n & 255) == 0)
+            say("stored read %ld replaced: %s at 0x%llx, %llu of %u bytes <- %ls", n, e->suffix, e->offset, to - from, e->stored, e->path);
+    }
+}
+
+static int position_of(HANDLE file, uint64_t *at) {
+    LARGE_INTEGER zero, now;
+    zero.QuadPart = 0;
+    if (!SetFilePointerEx(file, zero, &now, FILE_CURRENT)) return 0;
+    *at = (uint64_t)now.QuadPart;
+    return 1;
+}
+
+static BOOL WINAPI read_file_hook(HANDLE file, LPVOID out, DWORD len, LPDWORD got, LPOVERLAPPED ov) {
+    uint64_t at = 0;
+    int known = 0;
+    DWORD n = 0, error;
+    BOOL ok;
+    if (ov) at = ((uint64_t)ov->OffsetHigh << 32) | ov->Offset, known = 1;
+    ok = g_read_file(file, out, len, got, ov);
+    if (len < 8 || !out) return ok;
+    error = GetLastError();
+    if (ok) {
+        n = got ? *got : ov ? (DWORD)ov->InternalHigh : len;
+        if (!known && n && position_of(file, &at) && at >= n) at -= n, known = 1;
+    } else if (error == ERROR_IO_PENDING && ov && may_hold(at, len)) {
+        while (!HasOverlappedIoCompleted(ov)) SwitchToThread();
+        if (ov->Internal == 0) n = (DWORD)ov->InternalHigh;
+    }
+    if (n && known && may_hold(at, n)) overlay(file, at, (uint8_t *)out, n);
+    SetLastError(error);
+    return ok;
+}
+
+static LONG NTAPI nt_read_file_hook(HANDLE file, HANDLE event, void *apc, void *context, IoStatus *io, void *out, ULONG len, LARGE_INTEGER *offset,
+                                    ULONG *key) {
+    uint64_t at = 0;
+    int known = 0;
+    ULONG_PTR n = 0;
+    LONG status;
+    if (offset && offset->QuadPart >= 0) at = (uint64_t)offset->QuadPart, known = 1;
+    status = g_nt_read_file(file, event, apc, context, io, out, len, offset, key);
+    if (len < 8 || !out || !io) return status;
+    if (status == 0) {
+        DWORD error = GetLastError();
+        n = io->information;
+        if (!known && n && position_of(file, &at) && at >= n) at -= n, known = 1;
+        SetLastError(error);
+    } else if (status == NT_PENDING && known && may_hold(at, len)) {
+        while (*(volatile LONG *)&io->u.status == NT_PENDING) SwitchToThread();
+        if (io->u.status == 0) n = io->information;
+    }
+    if (n && known && may_hold(at, n)) {
+        DWORD error = GetLastError();
+        overlay(file, at, (uint8_t *)out, n);
+        SetLastError(error);
+    }
+    return status;
+}
+
+static int patch_slot(void **slot, void *value);
+
+/* Puts ours over a module's imports of the two read functions. */
+static int hook_reads_of(HMODULE module) {
+    uint8_t *base = (uint8_t *)module;
+    IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    DWORD size = nt->OptionalHeader.SizeOfImage, rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+    IMAGE_IMPORT_DESCRIPTOR *d;
+    int hooked = 0;
+    if (!rva || rva >= size) return 0;
+    for (d = (IMAGE_IMPORT_DESCRIPTOR *)(base + rva); d->Name && d->FirstThunk; d++) {
+        IMAGE_THUNK_DATA64 *names;
+        void **slots = (void **)(base + d->FirstThunk);
+        DWORD i;
+        if (d->Name >= size || d->FirstThunk >= size || !d->OriginalFirstThunk || d->OriginalFirstThunk >= size) continue;
+        names = (IMAGE_THUNK_DATA64 *)(base + d->OriginalFirstThunk);
+        for (i = 0; names[i].u1.AddressOfData; i++) {
+            const char *name;
+            if ((names[i].u1.Ordinal & IMAGE_ORDINAL_FLAG64) || names[i].u1.AddressOfData >= size) continue;
+            name = (const char *)((IMAGE_IMPORT_BY_NAME *)(base + names[i].u1.AddressOfData))->Name;
+            if (strcmp(name, "ReadFile") == 0 && slots[i] == (void *)g_read_file) hooked += patch_slot(&slots[i], (void *)read_file_hook);
+            else if (strcmp(name, "NtReadFile") == 0 && slots[i] == (void *)g_nt_read_file) hooked += patch_slot(&slots[i], (void *)nt_read_file_hook);
+        }
+    }
+    return hooked;
+}
+
+/* The engine's own modules: the exe and the DLLs beside it. */
+static void hook_reads(void) {
+    HMODULE mods[1024], exe = GetModuleHandleW(NULL);
+    DWORD needed = 0, i;
+    wchar_t dir[MAX_PATH], path[MAX_PATH];
+    wchar_t *slash;
+    size_t n;
+    g_read_file = (ReadFileFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "ReadFile");
+    g_nt_read_file = (NtReadFileFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtReadFile");
+    if (!g_read_file || !g_nt_read_file || !EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &needed)) return;
+    GetModuleFileNameW(NULL, dir, MAX_PATH);
+    slash = wcsrchr(dir, L'\\');
+    if (!slash) return;
+    slash[1] = 0;
+    n = wcslen(dir);
+    for (i = 0; i < needed / sizeof(HMODULE) && i < 1024; i++) {
+        int hooked = 0;
+        if (mods[i] == g_self || !GetModuleFileNameW(mods[i], path, MAX_PATH)) continue;
+        if (mods[i] != exe && (_wcsnicmp(path, dir, n) != 0 || wcschr(path + n, L'\\'))) continue;
+        __try {
+            hooked = hook_reads_of(mods[i]);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            hooked = 0;
+        }
+        if (hooked) say("archive reads of %ls: %d imports hooked", path + n, hooked);
+    }
+}
+
+/* Tequila Native, Vodka Continued Native and engines named like them. */
+static int is_native_engine(void) {
+    wchar_t exe[MAX_PATH];
+    wchar_t *name;
+    if (GetModuleHandleW(L"tequila_native.dll") || GetModuleHandleW(L"hustler_game.dll")) return 1;
+    GetModuleFileNameW(NULL, exe, MAX_PATH);
+    name = wcsrchr(exe, L'\\');
+    name = name ? name + 1 : exe;
+    _wcslwr_s(name, MAX_PATH - (name - exe));
+    return wcsstr(name, L"-native.exe") != NULL || wcscmp(name, L"hustler.exe") == 0;
+}
+
 /* ---- finding VODKA's queue method table ---- */
 
+/* The game's image in memory: larp-image-*.dll, in Suspect suspect-image-*.dll. */
 static HMODULE find_game_image(void) {
     HMODULE mods[1024];
     DWORD needed = 0, i;
     char name[MAX_PATH];
     if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &needed)) return NULL;
     for (i = 0; i < needed / sizeof(HMODULE) && i < 1024; i++) {
-        if (GetModuleBaseNameA(GetCurrentProcess(), mods[i], name, sizeof name) && _strnicmp(name, "larp-image-", 11) == 0)
-            return mods[i];
+        const char *tag;
+        if (!GetModuleBaseNameA(GetCurrentProcess(), mods[i], name, sizeof name)) continue;
+        lower_slashes(name);
+        tag = strstr(name, "-image-");
+        if (tag && tag > name && tag - name < 16 && !memchr(name, '-', tag - name) && ends_with(name, ".dll")) return mods[i];
     }
     return NULL;
 }
@@ -587,13 +823,14 @@ static DWORD WINAPI install(void) {
         if (!image && !hal) Sleep(10);
     }
     if (!image && !hal) {
-        say("the game (larp-image-*.dll or larp_hal.dll) never appeared; this launcher is not supported");
+        say("the game (larp-image-*.dll or larp_hal.dll) never appeared; this launcher is not supported yet");
         return 1;
     }
     say(image ? "engine: game image loaded by the launcher" : "engine: native larp.exe (LARP More Better 0.9 or later)");
     get_factory = image ? hosted_factory(image) : native_factory(hal);
     if (!get_factory) return 1;
     if (hal) find_archive_sizes();
+    if (image) hook_reads(); /* the fallback */
     if (get_factory(&FACTORY_IID, &factory) < 0 || !factory) {
         say("DStorageGetFactory failed; car packs are off");
         return 1;
@@ -660,6 +897,16 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
         if (slash) wcscpy_s(slash, MAX_PATH - (slash - g_log_path), L".log");
         DeleteFileW(g_log_path);
         say("VODKA-CarPacks " CARPACKS_VERSION);
+        g_native = is_native_engine();
+        if (g_native) { /* now, before the engine's first read */
+            load_manifests();
+            if (g_count) {
+                say("engine: native, it reads the archives itself");
+                hook_reads();
+                say("car packs are on, %u reads listed", (unsigned)g_count);
+            }
+            return TRUE;
+        }
         t = CreateThread(NULL, 0, worker, NULL, 0, NULL);
         if (t) CloseHandle(t);
     }

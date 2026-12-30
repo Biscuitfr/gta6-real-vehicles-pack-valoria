@@ -1,13 +1,15 @@
-VALORIA REAL VEHICLES v2.1.0
+VALORIA REAL VEHICLES v2.2.0
 https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria
 
 FRANCAIS
 1. Extrais tout le ZIP, en dehors du dossier du jeu.
 2. Ferme le jeu et ton launcher.
-3. Ouvre install.bat et choisis ton launcher (LARP More Better, VODKA, SHADDER).
+3. Ouvre install.bat et choisis ton launcher (LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, SHADDER).
+   Launcher absent de la liste ou dans un dossier cache (AppData) ? Colle le chemin de son dossier.
    L'invitation Discord Valoria s'ouvre dans ton navigateur. Rejoindre est facultatif.
 4. Choisis : 1 voitures et sons, 2 voitures seulement, 3 sons seulement.
-LARP More Better s'est mis a jour en 0.9 et tes voitures ont disparu ? Relance install.bat, sans rien desinstaller.
+Tu as deja la v2.0 ou la v2.1 ? Lance ce install.bat par-dessus, sans rien desinstaller.
+La preparation des voitures prend une a deux minutes. Suspect : choisis son moteur Classic.
 Il faut GTA VI 1.0.2.1 avec levels.rpf et audio.rpf non modifies. Le jeu est seulement lu, jamais modifie.
 Tu as l'ancien pack de 157 vehicules ? Desinstalle-le d'abord avec son propre uninstall.bat.
 Pour tout enlever : uninstall.bat.
@@ -15,10 +17,12 @@ Pour tout enlever : uninstall.bat.
 ENGLISH
 1. Extract the whole ZIP, outside the game folder.
 2. Close the game and your launcher.
-3. Open install.bat and pick your launcher (LARP More Better, VODKA, SHADDER).
+3. Open install.bat and pick your launcher (LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, SHADDER).
+   Launcher not listed, or in a hidden folder (AppData)? Paste its folder path.
    The Valoria Discord invite opens in your browser. Joining is optional.
 4. Choose: 1 cars and sounds, 2 cars only, 3 sounds only.
-LARP More Better updated to 0.9 and your cars are gone? Run install.bat again, no need to uninstall.
+Already have v2.0 or v2.1? Run this install.bat over it, no need to uninstall.
+Building the cars takes a minute or two. Suspect: choose its Classic engine.
 You need GTA VI 1.0.2.1 with an unmodified levels.rpf and audio.rpf. The game is only read, never changed.
 Coming from the 157-vehicle pack? Remove it first with its own uninstall.bat.
 To remove everything: uninstall.bat.
@@ -27,3 +31,7 @@ IN GAME / EN JEU
 BMW M4 Competition = Cypher (cypher)
 Audi RS7 2014      = Animus (animus), real V8 sound / vrai son V8
 Ford Mustang 1965  = Dominator 1965 (dominatorclassic)
+Toyota AE86 Sprinter Trueno = Futo (futo)
+Volvo S90 Recharge = V-STR (vstr), real engine sound / vrai son moteur
+Porsche 911 (930) Turbo 1975 = Comet Retro (cometretro)
+Chevrolet Corvette C2 1963 = Coquette Classic (coquette2)

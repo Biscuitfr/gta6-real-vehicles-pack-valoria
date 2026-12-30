@@ -1,0 +1,11 @@
+Porsche 911 (930) Turbo 1975, replaces the Comet Retro in GTA VI build 1.0.2.1.
+
+3D model: "FREE 1975 Porsche 911 (930) Turbo" by Lionsharp Studios, CC BY 4.0
+  https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e
+  Changes by Valoria: split into parts, simplified, fitted to the Comet Retro, plates and stickers removed. Interior, engine and wheels are the game's.
+Conversion method and base scripts: Kagasaki, CC BY-NC-SA 4.0
+Conversion: Valoria
+
+This car is shared under CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Free use only, with these credits. Never sell it or put it behind a paywall.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

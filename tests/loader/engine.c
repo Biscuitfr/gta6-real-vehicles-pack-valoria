@@ -2,6 +2,7 @@
  * Built twice: with -DHAL as larp_hal.dll (the storage layer), otherwise as larp.exe.
  *   larp.exe native   DLL from <exe>\mods, game = the exe itself (LARP More Better 0.9+)
  *   larp.exe hosted   DLL from <exe>\..\mods or <exe>\mods, game = larp-image-test.dll
+ * and with -DNATIVE as test-native.exe: an engine without DirectStorage, that reads the archive itself (Tequila Native, Vodka Continued Native).
  * Prints the bytes each read got. */
 #include <windows.h>
 #include <stdint.h>
@@ -41,6 +42,29 @@ __declspec(dllexport) long __stdcall DStorageGetFactory(const GUID *g, void **ou
     *out = (void *)FACTORY; return 0;
 }
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID v) { (void)h; (void)v; if (r == 1) g_start = GetTickCount64(); return TRUE; }
+#elif defined(NATIVE)
+typedef struct { union { LONG s; void *p; } u; ULONG_PTR n; } Io;
+__declspec(dllimport) LONG NTAPI NtReadFile(HANDLE, HANDLE, void *, void *, Io *, void *, ULONG, LARGE_INTEGER *, ULONG *);
+int wmain(int c, wchar_t **v) { /* v[1] an archive */
+    wchar_t dir[MAX_PATH], p[MAX_PATH]; HANDLE f, g; int i; (void)c;
+    GetModuleFileNameW(NULL, dir, MAX_PATH); *wcsrchr(dir, L'\\') = 0;
+    swprintf_s(p, MAX_PATH, L"%s\\..\\mods\\VODKA-CarPacks.dll", dir);
+    if (!LoadLibraryW(p)) { swprintf_s(p, MAX_PATH, L"%s\\mods\\VODKA-CarPacks.dll", dir); if (!LoadLibraryW(p)) return 8; }
+    f = CreateFileW(v[1], GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    g = CreateFileW(v[1], GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, NULL);
+    if (f == INVALID_HANDLE_VALUE || g == INVALID_HANDLE_VALUE) return 7;
+    for (i = 0; i < 6; i++) {
+        char b[65] = {0}; DWORD n = 0; OVERLAPPED o = {0}; Io io = {0}; LARGE_INTEGER at;
+        if (i == 0) { o.Offset = 0x40; ReadFile(f, b, 8, &n, &o); }                                             /* the block alone */
+        if (i == 1) { o.Offset = 0x38; ReadFile(f, b, 0x30, &n, &o); }                                          /* two blocks and what is around them */
+        if (i == 2) { o.Offset = 0x44; ReadFile(f, b, 8, &n, &o); }                                             /* its second half */
+        if (i == 3) { at.QuadPart = 0x40; SetFilePointerEx(f, at, NULL, FILE_BEGIN); ReadFile(f, b, 8, &n, NULL); }   /* from the file's position */
+        if (i == 4) { at.QuadPart = 0x40; NtReadFile(f, NULL, NULL, NULL, &io, b, 8, &at, NULL); }              /* as Rust's library reads */
+        if (i == 5) { o.Offset = 0x40; o.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL); if (!ReadFile(g, b, 8, NULL, &o) && GetLastError() == ERROR_IO_PENDING) GetOverlappedResult(g, &o, &n, TRUE); }
+        printf(i ? "|%s" : "%s", b);
+    }
+    puts(""); fflush(stdout); TerminateProcess(GetCurrentProcess(), 0); return 0;
+}
 #elif defined(IMAGE)
 __declspec(dllimport) long __stdcall DStorageGetFactory(const GUID *, void **);
 __declspec(dllexport) long __stdcall Game(const GUID *g, void **o) { return DStorageGetFactory(g, o); }
@@ -48,13 +72,13 @@ __declspec(dllexport) long __stdcall Game(const GUID *g, void **o) { return DSto
 typedef long(__stdcall *Get)(const GUID *, void **);
 int wmain(int c, wchar_t **v) {
     static const GUID F = {0x62959d11, 0xd45f, 0x4884, {0xa0, 0xa3, 0xf7, 0x86, 0x2e, 0xa2, 0x43, 0xae}};
-    int hosted = c > 1 && !wcscmp(v[1], L"hosted"), i; wchar_t dir[MAX_PATH], p[MAX_PATH]; char a[17] = {0}, b[17] = {0}, d[17] = {0};
+    int hosted = c > 1 && wcscmp(v[1], L"native"), i; wchar_t dir[MAX_PATH], p[MAX_PATH]; char a[17] = {0}, b[17] = {0}, d[17] = {0};
     HMODULE mod, hal; Get get; void **f, *file, **q; Request r = {0};
     GetModuleFileNameW(NULL, dir, MAX_PATH); *wcsrchr(dir, L'\\') = 0;
     if (hosted) { /* the image is there, import directory moved to its end, as LARP does */
         uint8_t *m; IMAGE_NT_HEADERS64 *nt; IMAGE_IMPORT_DESCRIPTOR *t; DWORD old, *rva;
         swprintf_s(p, MAX_PATH, L"%s\\storage.dll", dir); hal = LoadLibraryW(p);
-        swprintf_s(p, MAX_PATH, L"%s\\larp-image-test.dll", dir); m = (uint8_t *)LoadLibraryW(p); if (!m) return 9;
+        swprintf_s(p, MAX_PATH, L"%s\\%s-image-test.dll", dir, wcscmp(v[1], L"suspect") ? L"larp" : v[1]); m = (uint8_t *)LoadLibraryW(p); if (!m) return 9;
         nt = (IMAGE_NT_HEADERS64 *)(m + ((IMAGE_DOS_HEADER *)m)->e_lfanew); rva = &nt->OptionalHeader.DataDirectory[1].VirtualAddress;
         t = (IMAGE_IMPORT_DESCRIPTOR *)(m + *rva); while (t->Name) t++;
         VirtualProtect(rva, 8, PAGE_READWRITE, &old); *rva = (DWORD)((uint8_t *)t - m);

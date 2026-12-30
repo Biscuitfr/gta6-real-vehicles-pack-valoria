@@ -1,0 +1,12 @@
+Chevrolet Corvette C2 1963, replaces the Coquette Classic in GTA VI build 1.0.2.1.
+
+3D model: "1963 Chevy Corvette C2 Stingray" by Kryox Shade, CC BY 4.0
+  https://sketchfab.com/3d-models/1963-chevy-corvette-c2-stingray-11b73ee6e15445f6bd488d6ffc2b82a8
+  Changes by Valoria: split into parts, simplified, fitted to the Coquette Classic, lamp fronts and trims added. Interior, engine, mirrors and wheels are the game's.
+  Model by Kryox Shade - https://sketchfab.com/kryoxshade
+Conversion method and base scripts: Kagasaki, CC BY-NC-SA 4.0
+Conversion: Valoria
+
+This car is shared under CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Free use only, with these credits. Never sell it or put it behind a paywall.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

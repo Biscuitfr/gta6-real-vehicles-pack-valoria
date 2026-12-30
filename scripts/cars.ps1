@@ -7,9 +7,11 @@ $Root=Split-Path -Parent $PSScriptRoot
 if(!$Cars){$Cars=Join-Path $Root 'cars'};if(!$Sounds){$Sounds=Join-Path $Root 'sounds'}
 $Dll=Join-Path $Root 'loader\VODKA-CarPacks.dll'
 $DllName='VODKA-CarPacks.dll';$RecordName='valoria-cars.json'
-$Engines=[ordered]@{'vodka.exe'='VODKA';'larp.exe'='LARP / LARP More Better';'shadder-v11-engine.exe'='SHADDER'}
-$OldLoaders='2CACD2DB672AB26AC11065D13E317610D85F24FD704A472C5818AB1D83728794'   # our 1.0.0: replaced by the one in this download
-$NativeKind='LARP More Better 0.9 or later'
+$Engines=[ordered]@{'vodka-continued.exe'='Vodka Continued';'vodka.exe'='VODKA';'tequila.exe'='Tequila';'suspect-classic.exe'='Suspect Classic';'larp.exe'='LARP / LARP More Better';'shadder-v11-engine.exe'='SHADDER'}
+$OldLoaders='2CACD2DB672AB26AC11065D13E317610D85F24FD704A472C5818AB1D83728794','B8BBD11982D3353717CF0BF4552CDDEA6D9AEC82B1F07770D7D90D7D8A18128A'   # our 1.0.0 and 1.1.1: replaced by the one in this download
+# Two cars can keep their lamps in one block of the game. A pack made before the other one existed holds only its own: that block is replaced by the common one.
+$OldBlocks='B08786A785E0D8A455F531B82FA27B3A744A75F6E40E1FAF507F5C08E8E711F6','D5C4858FFE9858848922830DF813476896DDA65138A30150D26B5D17783A044E'   # v2.1.0: Porsche 911 GT3 RS, Ferrari Testarossa
+$NativeKind='LARP More Better 0.9 or later';$SuspectKind='Suspect'
 function Get-Sha([string]$p){(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash}
 function Test-Link([string]$p){(Test-Path -LiteralPath $p) -and ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)}
 function Get-Kind([string]$dir){
@@ -24,25 +26,46 @@ function Get-Kind([string]$dir){
 # LARP More Better 0.9 runs the game from a larp.exe in its main folder, made by its own setup. The old engine in bin may still be there.
 # Both load the main folder's mods, so the cars go there: they work before and after that setup.
 function Test-Native([string]$dir){foreach($f in 'tools\larp-convert.exe','larp-manifest.json','tools\native-vi-convert.exe','native-vi-manifest.json'){if(Test-Path -LiteralPath (Join-Path $dir $f) -PathType Leaf){return $true}};$false}
+# Suspect keeps its engines in %LOCALAPPDATA%\Suspect, one folder per version, and gives them all the mods folder there. Its launcher can be anywhere.
+function Test-Suspect([string]$dir){(Test-Path -LiteralPath (Join-Path $dir 'native\suspect-native.exe') -PathType Leaf) -or [bool](Get-ChildItem -LiteralPath (Join-Path $dir 'versions') -Directory -ErrorAction SilentlyContinue|Where-Object{Test-Path -LiteralPath (Join-Path $_.FullName 'suspect-classic.exe') -PathType Leaf})}
+function Get-SuspectHome{foreach($d in $env:SUSPECT_HOME,(Join-Path $env:LOCALAPPDATA 'Suspect')){if($d -and (Test-Path -LiteralPath $d -PathType Container) -and (Test-Suspect $d)){return (Get-Item -LiteralPath $d -Force).FullName.TrimEnd('\')}}}
 function Resolve-Engine([string]$dir){
   $dir=$dir.Trim().Trim('"');if(!$dir -or !(Test-Path -LiteralPath $dir -PathType Container)){return}
-  $dir=(Get-Item -LiteralPath $dir).FullName.TrimEnd('\')
+  $dir=(Get-Item -LiteralPath $dir -Force).FullName.TrimEnd('\')
   $up=if((Split-Path -Leaf $dir) -eq 'bin'){Split-Path -Parent $dir};foreach($d in $dir,$up){if($d -and (Test-Native $d)){return [pscustomobject]@{Dir=$d;Kind=$NativeKind}}}
+  # Suspect: its data folder, a version in it, or the folder of its launcher
+  $u1=Split-Path -Parent $dir;$u2=if($u1){Split-Path -Parent $u1}
+  foreach($d in $dir,$u1,$u2){if($d -and (Test-Suspect $d)){return [pscustomobject]@{Dir=$d.TrimEnd('\');Kind=$SuspectKind}}}
+  if(Test-Path -LiteralPath (Join-Path $dir 'Suspect-Launcher.exe') -PathType Leaf){$d=Get-SuspectHome;if($d){return [pscustomobject]@{Dir=$d;Kind=$SuspectKind}};throw 'Suspect has no engine yet. Start its launcher once and let it install one, then try again. Nothing was changed.'}
+  if((Split-Path -Leaf $dir) -eq 'native' -and $u1 -and (Get-Kind $u1)){$dir=$u1}   # Tequila and Vodka Continued: the native engine is one folder below
   foreach($d in $dir,(Join-Path $dir 'bin'),(Join-Path $dir 'engine')){if(Test-Path -LiteralPath $d -PathType Container){$k=Get-Kind $d;if($k){return [pscustomobject]@{Dir=$d;Kind=$k}}}}
 }
 function Find-Launchers{
   $roots=@("$env:USERPROFILE\Desktop","$env:USERPROFILE\Downloads","$env:USERPROFILE\Documents","$env:LOCALAPPDATA\Programs")
-  foreach($d in [IO.DriveInfo]::GetDrives()|Where-Object{$_.IsReady -and $_.DriveType -eq 'Fixed'}){$roots+=Get-ChildItem -LiteralPath $d.RootDirectory.FullName -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -match 'vodka|larp|shadder|gta|games|launcher'}|ForEach-Object FullName}
+  foreach($d in [IO.DriveInfo]::GetDrives()|Where-Object{$_.IsReady -and $_.DriveType -eq 'Fixed'}){$roots+=Get-ChildItem -LiteralPath $d.RootDirectory.FullName -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -match 'vodka|larp|shadder|tequil|suspect|gta|games|launcher'}|ForEach-Object FullName}
+  $d=Get-SuspectHome;if($d){[pscustomobject]@{Dir=$d;Kind=$SuspectKind}}
   $seen=@{};$queue=New-Object Collections.Queue;foreach($r in $roots){$queue.Enqueue(@($r,0))}
   $clock=[Diagnostics.Stopwatch]::StartNew()
   while($queue.Count -and $clock.Elapsed.TotalSeconds -lt 20){
     $r,$depth=$queue.Dequeue();if($seen[$r]){continue};$seen[$r]=1
+    if(Test-Suspect $r){[pscustomobject]@{Dir=$r;Kind=$SuspectKind};continue}
     if(Test-Native $r){[pscustomobject]@{Dir=$r;Kind=$NativeKind};$seen[(Join-Path $r 'bin')]=1}
     else{foreach($e in $Engines.Keys){if(Test-Path -LiteralPath (Join-Path $r $e) -PathType Leaf){[pscustomobject]@{Dir=$r;Kind=$Engines[$e]};break}}}
     if($depth -lt 4){Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -notmatch '^(cache|logs|shaders|node_modules|\.git|Backup|mods)$|backup' -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)}|ForEach-Object{$queue.Enqueue(@($_.FullName,($depth+1)))}}
   }
 }
-function Select-Folder([string]$text='Choose your launcher folder (VODKA, LARP More Better, SHADDER...)'){
+# A pasted path: with or without quotes, %LOCALAPPDATA% allowed, a file means its folder. Hidden folders work too.
+function Resolve-Typed([string]$p){
+  $p=$p.Trim().Trim('"').Trim();if(!$p){return}
+  foreach($q in $p,[Environment]::ExpandEnvironmentVariables($p)){
+    if(!(Test-Path -LiteralPath $q)){continue}
+    $i=Get-Item -LiteralPath $q -Force;if($i -is [IO.FileInfo]){return $i.DirectoryName};if($i -is [IO.DirectoryInfo]){return $i.FullName}
+  }
+}
+function Select-Folder([string]$text='Choose your launcher folder (VODKA, LARP More Better, Tequila, Suspect...)'){
+  # the Windows folder window does not show hidden folders such as AppData: the path can be pasted instead
+  Write-Host "`n$text`n  Paste its path here (Copy as path works, hidden folders like AppData too).`n  Or press Enter alone to browse."
+  while($a=(Read-Host 'Path').Trim()){$p=Resolve-Typed $a;if($p){return $p};Write-Host '  Folder not found. Check the path and paste it again, or press Enter to browse.' -ForegroundColor Yellow}
   Add-Type -AssemblyName System.Windows.Forms
   $d=New-Object Windows.Forms.FolderBrowserDialog;$d.Description=$text
   if($d.ShowDialog() -eq 'OK'){$d.SelectedPath}
@@ -56,13 +79,13 @@ function Find-Game([string[]]$near){
   $clock=[Diagnostics.Stopwatch]::StartNew()
   while($queue.Count -and $clock.Elapsed.TotalSeconds -lt 40){
     $r,$depth=$queue.Dequeue();if($seen[$r]){continue};$seen[$r]=1
-    $f=Join-Path $r 'levels.rpf';if((Test-Path -LiteralPath $f -PathType Leaf) -and (Get-Item -LiteralPath $f).Length -eq $GameSize){$f}
+    $f=Join-Path $r 'levels.rpf';if((Test-Path -LiteralPath $f -PathType Leaf) -and (Get-Item -LiteralPath $f -Force).Length -eq $GameSize){$f}
     if($depth -lt 5){Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -notmatch '^(Windows|ProgramData|AppData|\$.*|System Volume Information|WinSxS|node_modules|\.git|cache|logs)$' -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)}|ForEach-Object{$queue.Enqueue(@($_.FullName,($depth+1)))}}
   }
 }
 function Resolve-Game([string]$g){
   $g=$g.Trim().Trim('"');if(Test-Path -LiteralPath $g -PathType Container){$g=Join-Path $g 'levels.rpf'}
-  if(!(Test-Path -LiteralPath $g -PathType Leaf)){throw 'No levels.rpf there. Choose the folder that contains GTA6.exe and levels.rpf. Nothing was changed.'};(Get-Item -LiteralPath $g).FullName
+  if(!(Test-Path -LiteralPath $g -PathType Leaf)){throw 'No levels.rpf there. Choose the folder that contains GTA6.exe and levels.rpf. Nothing was changed.'};(Get-Item -LiteralPath $g -Force).FullName
 }
 function Test-Sound([string]$name){$name -like 'Valoria-Sound-*'}
 function Get-Source([string]$dir){@(Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -notmatch '^[._-]' -and ((Test-Path -LiteralPath (Join-Path $_.FullName 'recipe.bin')) -or (Test-Path -LiteralPath (Join-Path $_.FullName 'patches.txt')))})}
@@ -85,6 +108,7 @@ function Build-Cars([string]$to){
     Write-Host "  $g"
   }
   Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'recipe.cs')))
+  Write-Host "`nBuilding on your PC. This takes a minute or two."
   foreach($p in $rec){
     Write-Host "  building $($p.Name)...";$o=Join-Path $to $p.Name
     try{[void][ValoriaRecipe]::Build((Join-Path $p.FullName 'recipe.bin'),$g,$o,$p.Name)}catch{$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};throw "$($p.Name): $($e.Message)"}
@@ -102,7 +126,7 @@ function Read-Pack([string]$dir){
   $o
 }
 function Assert-Closed([string]$dir){
-  $n=@($dir,(Join-Path $dir 'bin')|Where-Object{Test-Path -LiteralPath $_}|ForEach-Object{Get-ChildItem -LiteralPath $_ -Filter *.exe -File}|ForEach-Object BaseName)
+  $n=@(@($dir,(Join-Path $dir 'bin'),(Join-Path $dir 'native'))+@(Get-ChildItem -LiteralPath (Join-Path $dir 'versions') -Directory -ErrorAction SilentlyContinue|ForEach-Object FullName)|Where-Object{Test-Path -LiteralPath $_}|ForEach-Object{Get-ChildItem -LiteralPath $_ -Filter *.exe -File}|ForEach-Object BaseName)
   if(!$n){return}
   if(Get-Process -Name $n -ErrorAction SilentlyContinue|Where-Object{!$_.Path -or $_.Path.StartsWith($dir+'\',[StringComparison]::OrdinalIgnoreCase)}){throw 'Close the game and this launcher first, then try again.'}
 }
@@ -113,40 +137,68 @@ function Save-Record([string]$dir,$files,[bool]$dllOurs){
   $f=Join-Path $dir "cars\$RecordName";$j=[pscustomobject]@{format=1;loader=$dllOurs;files=@($files)}|ConvertTo-Json -Depth 4
   [IO.File]::WriteAllText("$f.tmp",$j,(New-Object Text.UTF8Encoding $false));Move-Item -LiteralPath "$f.tmp" -Destination $f -Force
 }
+# whether a folder holds only files of ours, as we installed them
+function Test-Ours([string]$dir,[string]$to,$rec){
+  if(!$rec){return $false};$h=@{};foreach($f in $rec.files){$h[(Join-Path $dir $f.path)]=$f.sha256}
+  foreach($f in Get-ChildItem -LiteralPath $to -Recurse -File -Force){if(!$h[$f.FullName] -or (Get-Sha $f.FullName) -ne $h[$f.FullName]){return $false}};$true
+}
+function Test-Same([string]$from,[string]$to){
+  $x=@(Get-ChildItem -LiteralPath $from -Recurse -File);if($x.Count -ne @(Get-ChildItem -LiteralPath $to -Recurse -File -Force).Count){return $false}
+  foreach($f in $x){$q=$to+$f.FullName.Substring($from.Length);if(!(Test-Path -LiteralPath $q) -or (Get-Sha $q) -ne (Get-Sha $f.FullName)){return $false}};$true
+}
 function Install-Cars([string]$dir){
   Assert-Closed $dir
   $packs=@(Get-ChildItem -LiteralPath $Cars -Directory|Where-Object{$_.Name -notmatch '^[._-]' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'patches.txt'))})
   if(!$packs){throw "No car or sound found. Extract the whole ZIP again."}
   $tc=Join-Path $dir 'cars';$tm=Join-Path $dir 'mods';foreach($d in $dir,$tc,$tm){if(Test-Link $d){throw "$d is a link. Choose the real folder."}}
+  $old=Get-Record $dir;$names=@($packs|ForEach-Object Name)
+  # an update that was interrupted while it swapped folders: the old one goes back, or goes away if the new one is there
+  if($old){foreach($n in $names){$o=Join-Path $tc "_valoria-old-$n";if((Test-Path -LiteralPath $o) -and !(Test-Link $o)){if(Test-Path -LiteralPath (Join-Path $tc $n)){Remove-Item -LiteralPath $o -Recurse -Force}else{Move-Item -LiteralPath $o -Destination (Join-Path $tc $n)}}}}
   # everything is checked before anything is written
-  $used=@{};if(Test-Path -LiteralPath $tc){foreach($o in Get-ChildItem -LiteralPath $tc -Directory|Where-Object{$_.Name -notmatch '^[._-]'}){$r=Read-Pack $o.FullName;if($r){foreach($k in $r.Keys){$used[$k]=$o.Name}}}}
-  $todo=@();$mine=@{}
+  $used=@{};if(Test-Path -LiteralPath $tc){foreach($o in Get-ChildItem -LiteralPath $tc -Directory|Where-Object{$_.Name -notmatch '^[._-]' -and $names -notcontains $_.Name}){$r=Read-Pack $o.FullName;if($r){foreach($k in $r.Keys){$used[$k]=@($used[$k])+@([pscustomobject]@{Name=$o.Name;File=$r[$k].File})|Where-Object{$_}}}}}
+  $todo=@();$mine=@{};$swap=@{}
   foreach($p in $packs){
     $r=Read-Pack $p.FullName
     foreach($k in $r.Keys){
       if(!(Test-Path -LiteralPath $r[$k].File) -or (Get-Item -LiteralPath $r[$k].File).Length -ne $r[$k].Size){throw "$($p.Name) is incomplete. Extract the whole ZIP again."}
-      if($used[$k] -and $used[$k] -ne $p.Name){throw "$($p.Name) replaces the same car or sound as '$($used[$k])', already in this launcher. Nothing was changed."}
-      if($mine[$k]){throw "$($p.Name) and $($mine[$k]) replace the same car or sound. Nothing was changed."};$mine[$k]=$p.Name
+      foreach($o in $used[$k]){
+        $h=if(Test-Path -LiteralPath $o.File){Get-Sha $o.File};if($h -eq (Get-Sha $r[$k].File)){continue}   # the same block in both: nothing to choose
+        $rel=$o.File.Substring($dir.Length+1);if($h -and $OldBlocks -contains $h -and $old -and @($old.files|Where-Object{$_.path -eq $rel -and $_.sha256 -eq $h}).Count){$swap[$rel]=$r[$k].File;continue}
+        throw "$($p.Name) replaces the same car or sound as '$($o.Name)', already in this launcher. Nothing was changed."
+      }
+      if($mine[$k] -and (Get-Sha $mine[$k].File) -ne (Get-Sha $r[$k].File)){throw "$($p.Name) and $($mine[$k].Name) replace the same car or sound. Nothing was changed."};$mine[$k]=[pscustomobject]@{Name=$p.Name;File=$r[$k].File}
     }
     $to=Join-Path $tc $p.Name
     if(Test-Path -LiteralPath $to){
-      foreach($f in Get-ChildItem -LiteralPath $p.FullName -Recurse -File){$q=$to+$f.FullName.Substring($p.FullName.Length);if(!(Test-Path -LiteralPath $q) -or (Get-Sha $q) -ne (Get-Sha $f.FullName)){throw "A different '$($p.Name)' is already installed. Run uninstall.bat first. Nothing was changed."}}
-      Write-Host "  already installed: $($p.Name)"
+      if(Test-Same $p.FullName $to){Write-Host "  already installed: $($p.Name)"}
+      elseif(Test-Ours $dir $to $old){$todo+=$p}
+      else{throw "A different '$($p.Name)' is already installed. Run uninstall.bat first. Nothing was changed."}
     }else{$todo+=$p}
+    if(Test-Path -LiteralPath (Join-Path $tc ('_valoria-tmp-'+$p.Name))){throw "$(Join-Path $tc ('_valoria-tmp-'+$p.Name)) was left by an interrupted install. Remove that folder, then try again."}
   }
   $td=Join-Path $tm $DllName;$need=!(Test-Path -LiteralPath $td)
   if((Split-Path -Leaf $dir) -match '^(bin|engine)$'){$up=Join-Path (Split-Path -Parent $dir) "mods\$DllName";if(Test-Path -LiteralPath $up){if(!$need){throw "$DllName is in two mods folders. Keep only one, then try again. Nothing was changed."};$td=$up;$need=$false}}   # LARP also loads the mods folder one level up
   $renew=!$need -and $OldLoaders -contains (Get-Sha $td)
   if(!$need -and !$renew -and (Get-Sha $td) -ne (Get-Sha $Dll)){throw "Another version of $DllName is already in mods. Nothing was changed."}
-  $old=Get-Record $dir;$files=@();if($old){$files+=$old.files};$ours=$need -or ($old -and $old.loader)
+  $files=@();if($old){$files+=$old.files};$ours=$need -or ($old -and $old.loader)
   [void](New-Item -ItemType Directory -Force -Path $tc,$tm)
   foreach($p in $todo){
-    $tmp=Join-Path $tc ('_valoria-tmp-'+$p.Name);$to=Join-Path $tc $p.Name   # the loader skips folders that start with _
-    if(Test-Path -LiteralPath $tmp){throw "$tmp was left by an interrupted install. Remove that folder, then try again."}
+    $tmp=Join-Path $tc ('_valoria-tmp-'+$p.Name);$to=Join-Path $tc $p.Name;$was=Join-Path $tc ('_valoria-old-'+$p.Name)   # the loader skips folders that start with _
     Copy-Item -LiteralPath $p.FullName -Destination $tmp -Recurse;$add=@()
     foreach($f in Get-ChildItem -LiteralPath $p.FullName -Recurse -File){$rel=$f.FullName.Substring($p.FullName.Length);$h=Get-Sha $f.FullName;if((Get-Sha ($tmp+$rel)) -ne $h){throw "Copy error on $($f.Name)"};$add+=[pscustomobject]@{path='cars\'+$p.Name+$rel;sha256=$h}}
-    $files+=$add;Save-Record $dir $files $ours;Move-Item -LiteralPath $tmp -Destination $to
-    Write-Host "  installed: $($p.Name)" -ForegroundColor Green
+    $rest=@($files|Where-Object{!$_.path.StartsWith('cars\'+$p.Name+'\',[StringComparison]::OrdinalIgnoreCase)})
+    if(Test-Path -LiteralPath $to){
+      Save-Record $dir ($files+$add) $ours;Move-Item -LiteralPath $to -Destination $was;Move-Item -LiteralPath $tmp -Destination $to
+      $files=$rest+$add;Save-Record $dir $files $ours;Remove-Item -LiteralPath $was -Recurse -Force;Write-Host "  updated: $($p.Name)" -ForegroundColor Green
+    }else{$files=$rest+$add;Save-Record $dir $files $ours;Move-Item -LiteralPath $tmp -Destination $to;Write-Host "  installed: $($p.Name)" -ForegroundColor Green}
+  }
+  foreach($rel in $swap.Keys){
+    foreach($x in '.bin','.z'){
+      $s=[IO.Path]::ChangeExtension($swap[$rel],$x);$q=[IO.Path]::ChangeExtension($rel,$x);if(!(Test-Path -LiteralPath $s)){continue}
+      $t=Join-Path $dir $q;Copy-Item -LiteralPath $s -Destination "$t.new" -Force;$h=Get-Sha $s;if((Get-Sha "$t.new") -ne $h){throw "Copy error on $q"}
+      $files=@($files|Where-Object{$_.path -ne $q})+[pscustomobject]@{path=$q;sha256=$h};Move-Item -LiteralPath "$t.new" -Destination $t -Force;Save-Record $dir $files $ours
+    }
+    Write-Host "  shared lamps updated: $($rel.Split('\')[1])" -ForegroundColor Green
   }
   if($need -or $renew){
     Copy-Item -LiteralPath $Dll -Destination "$td.new" -Force;if((Get-Sha "$td.new") -ne (Get-Sha $Dll)){throw 'Copy error on the loader'}
@@ -179,8 +231,10 @@ try{
     Write-Host 'Looking for your launchers...';$found=@(Find-Launchers|Sort-Object Dir -Unique)
     if($Action -eq 'uninstall'){$found=@($found|Where-Object{Get-Installed $_.Dir})}
     for($i=0;$i -lt $found.Count;$i++){Write-Host ("  [{0}] {1}  {2}" -f ($i+1),$found[$i].Kind,$found[$i].Dir)}
-    Write-Host '  [F] Choose another folder';$a=(Read-Host "`nType a number (several: 1,3) or F").Trim()
-    if($a -match '^[fF]$'){$s=Select-Folder;if(!$s){Write-Host 'Cancelled.';exit 0};$e=Resolve-Engine $s;if(!$e){throw 'No supported launcher in this folder.'};$list+=$e}
+    Write-Host '  [F] Choose another folder, or paste its path here';$a=(Read-Host "`nType a number (several: 1,3), F or a path").Trim()
+    $s=if($a -match '^[fF]$'){Select-Folder}elseif($a -match '[\\/:%]'){$t=Resolve-Typed $a;if(!$t){throw "Folder not found: $a. Nothing was changed."};$t}
+    if($s){$e=Resolve-Engine $s;if(!$e){throw "No supported launcher in: $s. Choose the folder that contains $(@($Engines.Keys) -join ', '). Nothing was changed."};$list+=$e}
+    elseif($a -match '^[fF]$'){Write-Host 'Cancelled.';exit 0}
     else{foreach($n in $a.Split(',')){$v=0;if(![int]::TryParse($n.Trim(),[ref]$v) -or $v -lt 1 -or $v -gt $found.Count){throw 'Unknown choice. Nothing was changed.'};$list+=$found[$v-1]}}
   }
   if($Action -eq 'install'){

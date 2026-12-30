@@ -1,4 +1,6 @@
 # Offline tests on fake launchers, in a temporary folder. No real launcher or game file is touched.
+# -Part launchers, content or update runs a third of them; the three can run at the same time.
+param([ValidateSet('all','launchers','content','update')][string]$Part='all')
 $ErrorActionPreference='Stop';$S=Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\cars.ps1';$T=Join-Path ([IO.Path]::GetTempPath()) ('valoria-cars-'+[guid]::NewGuid().ToString('N'));$script:bad=0
 $ps="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 function Run($action,$dir,$cars,$game,$content,$sounds="$T\no sounds"){$x=@('-Sounds',$sounds);if($game){$x+='-Game',$game};if($content){$x+='-Content',$content};$o=& $ps -NoProfile -ExecutionPolicy Bypass -File $S -Action $action -Launcher $dir -Cars $cars -Yes @x|Out-String;$script:out=$o;$LASTEXITCODE}
@@ -7,7 +9,10 @@ function Snap($d){(Get-ChildItem -LiteralPath $d -Recurse -File -Force|Sort-Obje
 function Pack($root,$name,$off,$text){$d=Join-Path $root $name;[void](New-Item -ItemType Directory -Force "$d\car");[IO.File]::WriteAllText("$d\car\a.bin",$text);[IO.File]::WriteAllText("$d\patches.txt","# test`r`nlevels.rpf`t$off`t$($text.Length)`tcar\a.bin`r`n")}
 function New-Launcher($rel,$exe,$text='x'){$d=Join-Path $T $rel;[void](New-Item -ItemType Directory -Force "$d\mods");[IO.File]::WriteAllText("$d\$exe",$text);[IO.File]::WriteAllText("$d\mods\other.dll",'other');$d}
 try{
+  [void](New-Item -ItemType Directory "$T\temp");$env:TEMP="$T\temp";$env:TMP=$env:TEMP;$env:SUSPECT_HOME="$T\no suspect"
+  $dll=Join-Path (Split-Path -Parent $PSScriptRoot) 'loader\VODKA-CarPacks.dll'
   $c="$T\cars src";Pack $c 'Car-A' '0x10' 'aaaa';Pack $c 'Car-B' '0x20' 'bbbbbb'
+  if($Part -in 'all','launchers'){
   $cases=@(@('VODKA','vodka.exe',''),@('Larp More\bin','larp.exe','Larp More'),@('SHADDER\engine','shadder-v11-engine.exe','SHADDER'))
   foreach($k in $cases){
     $d=New-Launcher $k[0] $k[1];$sel=if($k[2]){Join-Path $T $k[2]}else{$d};$before=Snap $d
@@ -22,7 +27,6 @@ try{
   $d=New-Launcher 'Up\bin' 'larp.exe';[void](New-Item -ItemType Directory "$T\Up\mods");Copy-Item (Join-Path (Split-Path -Parent $PSScriptRoot) 'loader\VODKA-CarPacks.dll') "$T\Up\mods"
   Check 'loader already one level up: not added twice' ((Run install $d $c) -eq 0 -and !(Test-Path "$d\mods\VODKA-CarPacks.dll") -and (Run uninstall $d $c) -eq 0 -and (Test-Path "$T\Up\mods\VODKA-CarPacks.dll"))
   # LARP More Better 0.9: old engine in bin, new one made in the main folder by its setup
-  $dll=Join-Path (Split-Path -Parent $PSScriptRoot) 'loader\VODKA-CarPacks.dll'
   function New-Lmb($rel,[switch]$setup){$b=New-Launcher "$rel\bin" 'larp.exe';$h=Join-Path $T $rel;[void](New-Item -ItemType Directory "$h\tools");[IO.File]::WriteAllText("$h\tools\larp-convert.exe",'x');[IO.File]::WriteAllText("$h\launcher.exe",'x');if($setup){[IO.File]::WriteAllText("$h\larp.exe",'x');[IO.File]::WriteAllText("$h\larp-manifest.json",'{}')};$h}
   foreach($v in 0,1){
     $h=New-Lmb "LMB 0.9 $v" -setup:($v -eq 1);$b=Snap $h;$n=if($v){'after its setup'}else{'before its setup'}
@@ -34,16 +38,18 @@ try{
   [void](New-Item -ItemType Directory "$h\tools");[IO.File]::WriteAllText("$h\tools\larp-convert.exe",'x');[IO.File]::WriteAllText("$h\larp.exe",'x')
   Check 'LMB updated to 0.9 after a first install: installed again in the main folder' ($o1 -and (Run install $h $c) -eq 0 -and (Test-Path "$h\cars\Car-A\patches.txt") -and (Test-Path "$h\mods\VODKA-CarPacks.dll"))
   $u=(Run uninstall $h $c) -eq 0;Remove-Item "$h\tools\larp-convert.exe","$h\larp.exe","$h\tools";Check 'then uninstall: both places cleaned' ($u -and (Snap $h) -eq $b)
-  $old=Join-Path $PSScriptRoot 'loader\VODKA-CarPacks-1.0.0.dll'
+  foreach($v in '1.0.0','1.1.1'){$old=Join-Path $PSScriptRoot "loader\VODKA-CarPacks-$v.dll"
   if(Test-Path $old){
-    $d=New-Launcher 'Renew' 'vodka.exe';$b=Snap $d;[void](Run install $d $c);Copy-Item $old "$d\mods\VODKA-CarPacks.dll" -Force
-    Check 'our old loader is updated, cars kept' ((Run install $d $c) -eq 0 -and $script:out -match 'loader updated' -and (Get-FileHash "$d\mods\VODKA-CarPacks.dll").Hash -eq (Get-FileHash $dll).Hash)
-    Copy-Item $old "$d\mods\VODKA-CarPacks.dll" -Force;Check 'our old loader is removed by uninstall' ((Run uninstall $d $c) -eq 0 -and (Snap $d) -eq $b)
-  }else{Check 'old loader present for the test' $false}
+    $d=New-Launcher "Renew $v" 'vodka.exe';$b=Snap $d;[void](Run install $d $c);Copy-Item $old "$d\mods\VODKA-CarPacks.dll" -Force
+    Check "our loader $v is updated, cars kept" ((Run install $d $c) -eq 0 -and $script:out -match 'loader updated' -and (Get-FileHash "$d\mods\VODKA-CarPacks.dll").Hash -eq (Get-FileHash $dll).Hash)
+    Copy-Item $old "$d\mods\VODKA-CarPacks.dll" -Force;Check "our loader $v is removed by uninstall" ((Run uninstall $d $c) -eq 0 -and (Snap $d) -eq $b)
+  }else{Check 'old loader present for the test' $false}}
   $d=New-Launcher 'Keep' 'vodka.exe';Pack "$d\cars" 'Someone' '0x99' 'mine';[void](Run install $d $c);[IO.File]::WriteAllText("$d\cars\Car-A\car\a.bin",'edit')
   Check 'uninstall keeps other cars, edited files and the loader' ((Run uninstall $d $c) -eq 0 -and (Test-Path "$d\cars\Someone\patches.txt") -and (Test-Path "$d\cars\Car-A\car\a.bin") -and !(Test-Path "$d\cars\Car-B") -and (Test-Path "$d\mods\VODKA-CarPacks.dll"))
   $d=New-Launcher 'Broken' 'vodka.exe';$b=Snap $d;$x="$T\bad download";Pack $x 'Car-A' '0x10' 'aaaa';[IO.File]::WriteAllText("$x\Car-A\car\a.bin",'aa');Check 'incomplete download refused' ((Run install $d $x) -eq 1 -and (Snap $d) -eq $b)
   $d=New-Launcher 'Empty' 'vodka.exe';[void](New-Item -ItemType Directory "$T\none");Check 'no car: clear message' ((Run install $d "$T\none") -eq 1 -and $script:out -match 'No car or sound found')
+  }
+  if($Part -in 'all','content'){
   # recipe: a tiny fake levels.rpf with one block at 0x40; the recipe keeps 'stock ', adds 'NEW!' and copies the end
   function Sha($b){,([Security.Cryptography.SHA256]::Create().ComputeHash([byte[]]$b))}
   $asc=[Text.Encoding]::ASCII;$o=$asc.GetBytes('stock data of the game');$n=$asc.GetBytes('stock NEW! of the game')
@@ -54,6 +60,8 @@ try{
   $rb=$asc.GetBytes('VRV1')+$m.ToArray();[IO.File]::WriteAllBytes("$T\recipes\Car-R\recipe.bin",$rb);$gs=Snap "$T\game"
   $d=New-Launcher 'Recipe' 'vodka.exe';$b=Snap $d
   Check 'recipe: car rebuilt from the game' ((Run install $d "$T\recipes" "$T\game") -eq 0 -and (Test-Path "$d\cars\Car-R\car\40.bin") -and [IO.File]::ReadAllText("$d\cars\Car-R\car\40.bin") -ceq 'stock NEW! of the game' -and [IO.File]::ReadAllText("$d\cars\Car-R\patches.txt") -match "levels.rpf`t0x40`t22`tcar\\40.bin")
+  $z40="$d\cars\Car-R\car\40.z";$ok=(Test-Path $z40) -and (Get-Item $z40).Length -eq $st.Length;if($ok){$q=[IO.File]::ReadAllBytes($z40);$i=New-Object IO.Compression.DeflateStream((New-Object IO.MemoryStream(,[byte[]]$q[2..($q.Length-1)])),[IO.Compression.CompressionMode]::Decompress);$ok=(New-Object IO.StreamReader($i)).ReadToEnd() -ceq 'stock NEW! of the game'}
+  Check 'recipe: stored form for native engines, in the same space' $ok
   Check 'recipe: game file unchanged' ((Snap "$T\game") -eq $gs)
   Check 'recipe: second install then uninstall' ((Run install $d "$T\recipes" "$T\game") -eq 0 -and (Run uninstall $d "$T\recipes") -eq 0 -and (Snap $d) -eq $b)
   $g2=[byte[]]$g.Clone();$g2[70]=$g2[70] -bxor 1;[void](New-Item -ItemType Directory "$T\game2");[IO.File]::WriteAllBytes("$T\game2\levels.rpf",$g2)
@@ -86,10 +94,56 @@ try{
   Check 'menu: nothing to choose, removes the rest' ((Ask uninstall @() $d) -eq 0 -and (Snap $d) -eq $b)
   Check 'menu: unknown answer changes nothing' ((Ask install @('9') $d) -eq 1 -and (Snap $d) -eq $b)
   Check 'menu: N changes nothing' ((Ask install @('1','N') $d) -eq 0 -and (Snap $d) -eq $b)
+  # a pasted path, in a hidden folder that the Windows folder window does not show. These look for real launchers first, read only.
+  function Paste($action,$answers){$o=($answers -join "`n")|& $ps -NoProfile -ExecutionPolicy Bypass -File $S -Action $action -Cars $c -Sounds "$T\no sounds" -Yes|Out-String;$script:out=$o;$LASTEXITCODE}
+  $h=New-Launcher 'App Data, hidden\my launcher' 'vodka.exe';(Get-Item -LiteralPath (Split-Path -Parent $h)).Attributes='Directory,Hidden';$hb=Snap $h;$env:VALORIA_TEST=$T
+  Check 'paste: quoted path in a hidden folder' ((Paste install @("`"$h`"")) -eq 0 -and (Test-Path "$h\cars\Car-A\patches.txt"))
+  Check 'paste: F, wrong path, then the path of the exe with a variable' ((Paste uninstall @('F',"$T\nowhere",'"%VALORIA_TEST%\App Data, hidden\my launcher\vodka.exe"')) -eq 0 -and $script:out -match 'Folder not found' -and (Snap $h) -eq $hb)
+  Check 'paste: wrong path at the menu changes nothing' ((Paste install @("$T\nowhere")) -eq 1 -and $script:out -match 'Folder not found' -and (Snap $h) -eq $hb)
+  Check 'paste: folder without a launcher, clear message' ((Paste install @("$T\game")) -eq 1 -and $script:out -match 'No supported launcher in')
+  $h2=New-Launcher 'Hidden itself' 'vodka.exe';(Get-Item -LiteralPath $h2).Attributes='Directory,Hidden';(Get-Item -LiteralPath "$T\game").Attributes='Directory,Hidden'
+  Check 'launcher and game folders hidden themselves' ((Run install $h2 "$T\recipes" "$T\game") -eq 0 -and (Test-Path "$h2\cars\Car-R\patches.txt"))
+  (Get-Item -LiteralPath "$T\game" -Force).Attributes='Directory'
   [IO.File]::WriteAllText("$T\game\audio.rpf",'....the other build sound....');Check 'other game sound file refused' ((Run install $d "$T\recipes" "$T\game" both $sr) -eq 1 -and $script:out -match '1\.0\.2\.1' -and (Snap $d) -eq $b)
   Remove-Item "$T\game\audio.rpf";Check 'missing audio.rpf: clear message' ((Run install $d "$T\recipes" "$T\game" sounds $sr) -eq 1 -and $script:out -match 'no audio.rpf' -and (Snap $d) -eq $b)
   Check 'no build folder left behind' (!(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'valoria-build-*'))
   $q=Split-Path -Parent $PSScriptRoot;$bi=[IO.File]::ReadAllText("$q\install.bat");$bu=[IO.File]::ReadAllText("$q\uninstall.bat")
   Check 'install.bat opens the Discord invite, uninstall.bat does not' ($bi.Contains('start "" "https://discord.gg/JAhaAT8bnj"') -and !$bu.Contains('discord'))
+  }
+  if($Part -in 'all','update'){
+  # Tequila and Vodka Continued: the mods folder is beside the launcher, the native engine one folder below
+  foreach($k in @(@('Tequila','tequila.exe','tequila-native.exe'),@('Vodka Continued','vodka-continued.exe','hustler.exe'))){
+    $d=New-Launcher $k[0] $k[1];[void](New-Item -ItemType Directory "$d\native");[IO.File]::WriteAllText("$d\native\$($k[2])",'x');$b=Snap $d
+    Check "$($k[0]): installed beside the launcher" ((Run install $d $c) -eq 0 -and $script:out -match $k[0] -and (Test-Path "$d\cars\Car-A\patches.txt") -and (Test-Path "$d\mods\VODKA-CarPacks.dll"))
+    Check "$($k[0]): its native folder gives the same place" ((Run install "$d\native" $c) -eq 0 -and !(Test-Path "$d\native\cars"))
+    Check "$($k[0]): uninstall restores the folder" ((Run uninstall $d $c) -eq 0 -and (Snap $d) -eq $b)
+  }
+  # Suspect: engines in its data folder, the launcher anywhere
+  $h="$T\Suspect data";$l="$T\Suspect launcher";[void](New-Item -ItemType Directory $l,"$h\launcher");[IO.File]::WriteAllText("$l\Suspect-Launcher.exe",'x');$env:SUSPECT_HOME=$h;$real=$env:LOCALAPPDATA;$env:LOCALAPPDATA="$T\temp"
+  Check 'Suspect without an engine: clear message' ((Run install $l $c) -eq 1 -and $script:out -match 'no engine yet' -and !(Test-Path "$h\cars"))
+  [void](New-Item -ItemType Directory "$h\versions\v3.1.0","$h\native");[IO.File]::WriteAllText("$h\versions\v3.1.0\suspect-classic.exe",'x');[IO.File]::WriteAllText("$h\native\suspect-native.exe",'x');$b=Snap $h
+  $i=0;foreach($p in $l,$h,"$h\versions\v3.1.0","$h\native"){$i++;Check "Suspect, folder $i of 4: installed in its data folder" ((Run install $p $c) -eq 0 -and (Test-Path "$h\cars\Car-A\patches.txt") -and (Test-Path "$h\mods\VODKA-CarPacks.dll") -and !(Test-Path "$h\versions\v3.1.0\cars") -and !(Test-Path "$h\native\cars"));Check "Suspect, folder $i of 4: uninstall" ((Run uninstall $p $c) -eq 0 -and (Snap $h) -eq $b)}
+  $env:LOCALAPPDATA=$real;$env:SUSPECT_HOME="$T\no suspect"
+  # a newer download over an older install
+  $n="$T\cars new";Pack $n 'Car-A' '0x10' 'AAAA';Pack $n 'Car-B' '0x20' 'bbbbbb';Pack $n 'Car-C' '0x30' 'cc';[IO.File]::WriteAllText("$n\Car-A\car\a.z",'z')
+  $d=New-Launcher 'Update' 'vodka.exe';$b=Snap $d;[void](Run install $d $c)
+  Check 'update: changed car replaced, same car kept, new car added' ((Run install $d $n) -eq 0 -and $script:out -match 'updated: Car-A' -and $script:out -match 'already installed: Car-B' -and $script:out -match 'installed: Car-C' -and [IO.File]::ReadAllText("$d\cars\Car-A\car\a.bin") -ceq 'AAAA' -and (Test-Path "$d\cars\Car-A\car\a.z") -and !(Get-ChildItem "$d\cars" -Directory -Filter '_*'))
+  $m=Snap $d;Check 'update: again changes nothing' ((Run install $d $n) -eq 0 -and (Snap $d) -eq $m)
+  Move-Item "$d\cars\Car-A" "$d\cars\_valoria-old-Car-A";Check 'update interrupted half way: put right by the next one' ((Run install $d $n) -eq 0 -and (Snap $d) -eq $m)
+  Check 'update: uninstall restores the folder' ((Run uninstall $d $n) -eq 0 -and (Snap $d) -eq $b)
+  [void](Run install $d $c);[IO.File]::WriteAllText("$d\cars\Car-A\car\a.bin",'edit');$m=Snap $d;Check 'update: edited car is not replaced, nothing changed' ((Run install $d $n) -eq 1 -and $script:out -match "different 'Car-A'" -and (Snap $d) -eq $m)
+  $d=New-Launcher 'Not ours' 'vodka.exe';Pack "$d\cars" 'Car-A' '0x10' 'mine';$m=Snap $d;Check 'update: car with our name but not from us is kept' ((Run install $d $n) -eq 1 -and (Snap $d) -eq $m)
+  # two cars with lamps in the same block
+  function Pack2($root,$name,$off,$text,$lamps){Pack $root $name $off $text;$q="$root\$name";[IO.File]::WriteAllText("$q\car\l.bin",$lamps);[IO.File]::WriteAllText("$q\car\l.z","z$lamps");[IO.File]::AppendAllText("$q\patches.txt","levels.rpf`t0x77`t$($lamps.Length)`tcar\l.bin`r`n")}
+  $e="$T\cars lamps";Pack2 $e 'Car-L1' '0x1' 'one' 'both lamps';Pack2 $e 'Car-L2' '0x2' 'two' 'both lamps'
+  $d=New-Launcher 'Lamps' 'vodka.exe';$b=Snap $d;Check 'shared lamps: the same block in two cars is fine' ((Run install $d $e) -eq 0 -and (Run install $d $e) -eq 0 -and (Run uninstall $d $e) -eq 0 -and (Snap $d) -eq $b)
+  $f="$T\cars lamps 2";Pack2 $f 'Car-L1' '0x1' 'one' 'both lamps';Pack2 $f 'Car-L2' '0x2' 'two' 'other lamp';Check 'shared lamps: two different blocks refused' ((Run install $d $f) -eq 1 -and (Snap $d) -eq $b)
+  $o="$T\cars old lamps";Pack2 $o 'Car-Old' '0x3' 'old' 'only mine!';[void](Run install $d $o);$m=Snap $d;Check 'shared lamps: unknown block of another car is kept, nothing changed' ((Run install $d $e) -eq 1 -and (Snap $d) -eq $m)
+  # the same with that block known as one of our older ones, in a copy of the installer
+  $q=Split-Path -Parent $PSScriptRoot;[void](New-Item -ItemType Directory "$T\copy");Copy-Item "$q\scripts","$q\loader" "$T\copy" -Recurse;$S0=$S;$S="$T\copy\scripts\cars.ps1"
+  $x=[IO.File]::ReadAllText($S);$y=$x.Replace("`$OldBlocks='","`$OldBlocks='$((Get-FileHash "$o\Car-Old\car\l.bin").Hash)','");[IO.File]::WriteAllText($S,$y)
+  Check 'shared lamps: our older block becomes the common one' ($x -ne $y -and (Run install $d $e) -eq 0 -and $script:out -match 'shared lamps updated: Car-Old' -and [IO.File]::ReadAllText("$d\cars\Car-Old\car\l.bin") -ceq 'both lamps' -and [IO.File]::ReadAllText("$d\cars\Car-Old\car\l.z") -ceq 'zboth lamps' -and [IO.File]::ReadAllText("$d\cars\Car-Old\car\a.bin") -ceq 'old')
+  $m=Snap $d;Check 'shared lamps: again changes nothing, uninstall removes all' ((Run install $d $e) -eq 0 -and (Snap $d) -eq $m -and (Run uninstall $d $e) -eq 0 -and (Snap $d) -eq $b);$S=$S0
+  }
 }finally{Remove-Item -LiteralPath $T -Recurse -Force}
 if($bad){"$bad failure(s)";exit 1};'all passed'

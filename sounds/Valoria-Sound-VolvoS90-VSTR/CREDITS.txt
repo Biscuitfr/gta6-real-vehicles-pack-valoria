@@ -1,0 +1,9 @@
+Real four-cylinder engine sound for the V-STR (Volvo S90) in GTA VI build 1.0.2.1.
+
+Recording: "Volvo XC60 with Fi Exhaust - engine and exhaust sound", by FiExhaust, CC BY 3.0
+  https://www.youtube.com/watch?v=wIZH4a6pyC0
+  https://creativecommons.org/licenses/by/3.0/
+  The car is a Volvo XC60 T6, same engine family as the S90, with a sport exhaust.
+  Changes by Valoria: short parts selected, cut into engine cycles, fitted to the game's engine speeds. Start and stop sounds stay the game's own.
+Sound conversion: Valoria
+recipe.bin holds only the new data. The installer completes it from the player's own game.

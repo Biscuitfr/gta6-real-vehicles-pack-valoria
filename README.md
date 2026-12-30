@@ -47,24 +47,25 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🦴 Native skeletons | Preserves original GTA VI vehicle skeletons. |
 | 🚪 Functional components | Native doors, hood, trunk, lights and paint systems. |
 | 🎨 Customization | Preserves most original tuning systems. |
-| 📦 Unified installer | Designed for LARP, VODKA and SHADDER. |
+| 📦 Unified installer | Designed for LARP More Better, VODKA, Vodka Continued, Tequila, Suspect and SHADDER. |
 | 🛡️ Non-destructive installation | Original game archives remain untouched. |
 | 🧩 Modular architecture | Each vehicle has its own dedicated folder. |
 | 💻 Local generation | Vehicles are generated directly on your computer. |
 | 🔒 Responsible distribution | No original GTA VI game files included. |
 | 🗑️ Easy uninstallation | Removes the files added by the installer. |
 
-## 🆕 What's New in 2.1.0?
+## 🆕 What's New in 2.2.0?
 
-- 🚘 **Two new cars:** Audi RS7 2014 and Ford Mustang 1965.
-- 🔊 **First real engine sound:** a recorded Audi V8 for the RS7.
-- 🎚️ **Choose what you install:** cars and sounds, cars only, or sounds only.
-- 🚀 **LARP More Better 0.9 support.** Cars disappeared after the launcher updated itself? Run the new `install.bat` again. There is no need to uninstall first.
+- 🚘 **Four new cars:** Toyota AE86, Volvo S90, Porsche 911 (930) Turbo and Chevrolet Corvette C2.
+- 🔊 **New real engine sound:** a recorded Volvo engine for the S90.
+- 🚀 **More launchers:** Tequila, Vodka Continued and Suspect Classic, including the native engines of Tequila and Vodka Continued.
+- 🔄 **Install over the previous version.** Run the new `install.bat`. There is no need to uninstall first.
+- 📋 **Paste your launcher's path,** also in hidden folders such as `AppData`.
 
 ## 🚘 Vehicle Catalog
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Available_Vehicles-3-ec4899?style=for-the-badge" alt="Available Vehicles">
+  <img src="https://img.shields.io/badge/Available_Vehicles-7-ec4899?style=for-the-badge" alt="Available Vehicles">
   <img src="https://img.shields.io/badge/More_Vehicles-Coming_Soon-blue?style=for-the-badge" alt="Coming Soon">
 </p>
 
@@ -73,6 +74,10 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🇩🇪 BMW M4 Competition | Übermacht Cypher | `cypher` |
 | 🇩🇪 Audi RS7 2014 | Animus | `animus` |
 | 🇺🇸 Ford Mustang 1965 | Dominator 1965 | `dominatorclassic` |
+| 🇯🇵 Toyota AE86 Sprinter Trueno | Futo | `futo` |
+| 🇸🇪 Volvo S90 Recharge | V-STR | `vstr` |
+| 🇩🇪 Porsche 911 (930) Turbo 1975 | Comet Retro | `cometretro` |
+| 🇺🇸 Chevrolet Corvette C2 1963 | Coquette Classic | `coquette2` |
 
 ### 🏎️ BMW M4 Competition
 
@@ -103,11 +108,49 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 - **Original license:** CC BY-NC 4.0.
 - **Conversion:** Valoria Mods.
 
+### 🏎️ Toyota AE86 Sprinter Trueno
+
+- **Replacement:** Futo.
+- **Spawn ID:** `futo`.
+- **Original creator:** [Martin Trafas](https://sketchfab.com/Bexxie).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9).
+- **Original license:** CC BY 4.0.
+- **Conversion:** Valoria Mods.
+
+### 🏎️ Volvo S90 Recharge
+
+- **Replacement:** V-STR.
+- **Spawn ID:** `vstr`.
+- **Engine sound:** real four-cylinder, included.
+- **Original creator:** [lazercar](https://sketchfab.com/lazercar).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/volvo-s90-recharge-free-9462b07c10244fd4a28d86846dc9e3a9).
+- **Original license:** CC BY 4.0.
+- **Conversion:** Valoria Mods.
+
+### 🏎️ Porsche 911 (930) Turbo 1975
+
+- **Replacement:** Comet Retro.
+- **Spawn ID:** `cometretro`.
+- **Original creator:** [Lionsharp Studios](https://sketchfab.com/lionsharp).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e).
+- **Original license:** CC BY 4.0.
+- **Conversion:** Valoria Mods.
+
+### 🏎️ Chevrolet Corvette C2 1963
+
+- **Replacement:** Coquette Classic.
+- **Spawn ID:** `coquette2`.
+- **Original creator:** [Kryox Shade](https://sketchfab.com/kryoxshade).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/1963-chevy-corvette-c2-stingray-11b73ee6e15445f6bd488d6ffc2b82a8).
+- **Original license:** CC BY 4.0.
+- **Conversion:** Valoria Mods.
+
 ## 🔊 Engine Sounds
 
 | Sound | Heard on | Recording |
 |---|---|---|
 | Audi 4.0 TFSI V8 | Animus (RS7), and also the Paragon and Schafter S, which share it in the game | [The Drivers Hub](https://www.youtube.com/watch?v=G106vgrWvfc), CC BY 3.0 |
+| Volvo T6 four-cylinder | V-STR (S90) | [FiExhaust](https://www.youtube.com/watch?v=wIZH4a6pyC0), CC BY 3.0 |
 
 Sounds work with or without the cars. More are in progress.
 
@@ -120,7 +163,7 @@ Before installing Valoria Real Vehicles, make sure you meet the following requir
 - 💻 Windows PC.
 - 🎮 GTA VI build **1.0.2.1**.
 - 📁 Unmodified `levels.rpf` and `audio.rpf` archives.
-- 🚀 LARP More Better, VODKA or SHADDER.
+- 🚀 LARP More Better, VODKA, Vodka Continued, Tequila, Suspect or SHADDER.
 
 ### 🔌 Launcher Compatibility
 
@@ -129,6 +172,10 @@ Before installing Valoria Real Vehicles, make sure you meet the following requir
 | LARP More Better 0.9.1 | 🟢 Tested in-game |
 | LARP More Better 0.8.1 | 🟢 Tested in-game |
 | VODKA | 🟡 Installer supported — in-game testing pending |
+| Vodka Continued, Legacy and Native | 🟡 Installer supported — in-game testing pending |
+| Tequila, Classic and Native | 🟡 Installer supported — in-game testing pending |
+| Suspect Classic | 🟡 Installer supported — in-game testing pending |
+| Suspect Native | 🟠 Not confirmed: choose Suspect's Classic engine |
 | SHADDER 11.5 | 🟡 Installer supported — in-game testing pending |
 | Other VODKA-based launchers | 🟠 Detected or manually selected — untested |
 | Other GTA VI builds | 🔴 Unsupported |
@@ -147,13 +194,13 @@ Community feedback is welcome to help us improve compatibility.
 
 ### 🛠️ Installation Instructions
 
-1. Download `Valoria-Real-Vehicles-v2.1.0.zip`.
+1. Download `Valoria-Real-Vehicles-v2.2.0.zip`.
 2. Extract the entire ZIP outside your game directory.
 3. Close GTA VI and your launcher completely.
 4. Run `install.bat`.
-5. Select your launcher or type `F` to manually select its folder.
+5. Select your launcher, or paste the path of its folder. Type `F` to browse for it.
 6. Choose cars and sounds, cars only, or sounds only.
-7. Type `Y` to confirm the installation.
+7. Type `Y` to confirm the installation. Building the cars takes a minute or two.
 8. If your game is not detected, select the folder containing `levels.rpf`.
 9. Launch GTA VI and spawn your desired vehicle.
 
@@ -161,11 +208,11 @@ The installer also opens the official Valoria Discord invitation in your browser
 
 > 🛡️ Your original game files are only read, never modified.
 
-## 🔄 Updating from 2.0.0
+## 🔄 Updating from 2.0.0 or 2.1.0
 
-Close the game and your launcher, then run the new `install.bat`. It updates the loader and adds what is missing.
+Close the game and your launcher, then run the new `install.bat`. It updates the loader and our cars, and adds what is missing. A car folder that you edited yourself is not replaced.
 
-With LARP More Better 0.9, the installer uses the launcher's main folder instead of `bin`. Only the cars of the new download are installed there.
+With LARP More Better 0.9, the installer uses the launcher's main folder instead of `bin`.
 
 ## 🔄 Upgrading from Version 1
 
@@ -194,6 +241,8 @@ The installer reads and verifies the required vehicle data from your original `l
 
 The generated vehicles are loaded at runtime through the dedicated car pack loader.
 
+Native engines read the archives without the game's DirectStorage. For them, the installer also packs each block again so that it fits in its original space, and the loader hands it to the engine in memory. The archives on disk stay as they are.
+
 ### 📂 Installation Structure
 
 ```text
@@ -203,6 +252,8 @@ Launcher/
 └── mods/
     └── VODKA-CarPacks.dll
 ```
+
+With Suspect, both folders are in `%LOCALAPPDATA%\Suspect`, so they stay when its engine is updated.
 
 ### 🔐 Installation Safeguards
 
@@ -257,6 +308,12 @@ Valoria Real Vehicles remains under active development. Some limitations exist d
 - The left gauge stays black.
 - White stripes take the body colour.
 
+### Porsche 911 (930) Turbo and Chevrolet Corvette C2
+
+- Interior, engine and wheels are the game's own.
+- Some tuning parts are empty.
+- Corvette: the headlights are always raised.
+
 These limitations will be investigated as development progresses.
 
 ## 🗺️ Development Roadmap
@@ -274,6 +331,8 @@ These limitations will be investigated as development progresses.
 - [x] Ford Mustang 1965.
 - [x] First real engine sound.
 - [x] LARP More Better 0.9 support.
+- [x] Toyota AE86, Volvo S90, Porsche 911 (930) Turbo and Chevrolet Corvette C2.
+- [x] Installer support for Tequila, Vodka Continued and Suspect Classic.
 
 ### 🚧 Upcoming
 
@@ -281,6 +340,7 @@ These limitations will be investigated as development progresses.
 - [ ] More real engine sounds.
 - [ ] Complete VODKA compatibility testing.
 - [ ] Complete SHADDER compatibility testing.
+- [ ] Complete Tequila, Vodka Continued and Suspect compatibility testing.
 - [ ] Improve collision deformation.
 - [ ] Improve tuning part compatibility.
 - [ ] Improve vehicle materials and textures.
@@ -354,7 +414,12 @@ Valoria Real Vehicles would not be possible without the talented creators, devel
 | 🎨 **[Ricy (@ngon_3d)](https://sketchfab.com/ngon_3d)** | Original BMW M4 Competition 3D model |
 | 🎨 **[drbanana](https://sketchfab.com/drbanana)** | Original Audi RS7 2014 3D model |
 | 🎨 **[Pooya_dh](https://sketchfab.com/Pooya_dh)** | Original Ford Mustang 1965 3D model |
+| 🎨 **[Martin Trafas](https://sketchfab.com/Bexxie)** | Original Toyota AE86 3D model |
+| 🎨 **[lazercar](https://sketchfab.com/lazercar)** | Original Volvo S90 3D model |
+| 🎨 **[Lionsharp Studios](https://sketchfab.com/lionsharp)** | Original Porsche 911 (930) Turbo 3D model |
+| 🎨 **[Kryox Shade](https://sketchfab.com/kryoxshade)** | Original Chevrolet Corvette C2 3D model |
 | 🔊 **The Drivers Hub** | Audi V8 engine recording |
+| 🔊 **FiExhaust** | Volvo engine recording |
 | 🎨 **VTDAT23, outpiston, VuckyZ123** | 3D models used in version 2.0.0 |
 | 🛠️ **[Kagasaki](https://gta6-mods.fr/en/profile/Kit2222/)** | Conversion methods, scripts and technical guidance |
 | ⚙️ **[Zelbrad](https://github.com/Zelbrad)** | VIda LARP car pack format |
@@ -368,7 +433,12 @@ Valoria Real Vehicles would not be possible without the talented creators, devel
 - [2021 BMW M4 Competition — Ricy](https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645)
 - [Audi RS7 2014 — drbanana](https://sketchfab.com/3d-models/audi-rs7-2014-384931e3cff9451db310bc74e45b99b6)
 - [Ford Mustang 1965 — Pooya_dh](https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943)
+- [Toyota AE86 Sprinter Trueno — Martin Trafas](https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9)
+- [Volvo S90 Recharge — lazercar](https://sketchfab.com/3d-models/volvo-s90-recharge-free-9462b07c10244fd4a28d86846dc9e3a9)
+- [Porsche 911 (930) Turbo 1975 — Lionsharp Studios](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e)
+- [Chevrolet Corvette C2 1963 — Kryox Shade](https://sketchfab.com/3d-models/1963-chevy-corvette-c2-stingray-11b73ee6e15445f6bd488d6ffc2b82a8)
 - [Audi S6 engine and exhaust sound — The Drivers Hub](https://www.youtube.com/watch?v=G106vgrWvfc)
+- [Volvo XC60 with Fi Exhaust — FiExhaust](https://www.youtube.com/watch?v=wIZH4a6pyC0)
 - [Kagasaki — GTA6-Mods.fr](https://gta6-mods.fr/en/profile/Kit2222/)
 - [VIda LARP — Zelbrad](https://github.com/Zelbrad/VIda-R34)
 - [Original GTA VI Real Vehicles Pack — Politohh](https://github.com/Politohh/gta6-real-vehicles-pack)
@@ -388,7 +458,8 @@ Full credit for all original models, tools and resources belongs to their respec
 | Original BMW M4 3D model | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Original Ford Mustang 1965 3D model | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Original Audi RS7 2014 3D model | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Original Audi V8 recording | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Original Toyota AE86, Volvo S90, Porsche 911 (930) Turbo and Corvette C2 3D models | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Original Audi V8 and Volvo recordings | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Valoria vehicle conversions | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | Scripts and tests | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | VODKA-CarPacks loader | GPL-3.0-or-later |
