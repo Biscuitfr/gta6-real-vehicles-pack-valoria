@@ -54,18 +54,18 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🔒 Responsible distribution | No original GTA VI game files included. |
 | 🗑️ Easy uninstallation | Removes the files added by the installer. |
 
-## 🆕 What's New in 2.2.0?
+## 🆕 What's New in 2.3.0?
 
-- 🚘 **Four new cars:** Toyota AE86, Volvo S90, Porsche 911 (930) Turbo and Chevrolet Corvette C2.
-- 🔊 **New real engine sound:** a recorded Volvo engine for the S90.
-- 🚀 **More launchers:** Tequila, Vodka Continued and Suspect Classic, including the native engines of Tequila and Vodka Continued.
-- 🔄 **Install over the previous version.** Run the new `install.bat`. There is no need to uninstall first.
-- 📋 **Paste your launcher's path,** also in hidden folders such as `AppData`.
+- 🚘 **New car:** Porsche 911 GT3 RS, on the Comet S2.
+- 🔊 **New real engine sound:** a recorded GT3 RS flat-six.
+- 💡 **Shared lamps:** when cars from several Valoria downloads share a lamp table of the game, the installer now joins them.
+- 🪟 **A real installer window.** Open `Valoria-Installer.exe`: it finds your launchers and your game, and speaks English and French. `install.bat` still works.
+- 🔄 **Install over the previous version.** Run the new installer. There is no need to uninstall first.
 
 ## 🚘 Vehicle Catalog
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Available_Vehicles-7-ec4899?style=for-the-badge" alt="Available Vehicles">
+  <img src="https://img.shields.io/badge/Available_Vehicles-8-ec4899?style=for-the-badge" alt="Available Vehicles">
   <img src="https://img.shields.io/badge/More_Vehicles-Coming_Soon-blue?style=for-the-badge" alt="Coming Soon">
 </p>
 
@@ -78,6 +78,7 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🇸🇪 Volvo S90 Recharge | V-STR | `vstr` |
 | 🇩🇪 Porsche 911 (930) Turbo 1975 | Comet Retro | `cometretro` |
 | 🇺🇸 Chevrolet Corvette C2 1963 | Coquette Classic | `coquette2` |
+| 🇩🇪 Porsche 911 GT3 RS | Comet S2 | `comet7` |
 
 ### 🏎️ BMW M4 Competition
 
@@ -145,12 +146,23 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 - **Original license:** CC BY 4.0.
 - **Conversion:** Valoria Mods.
 
+### 🏎️ Porsche 911 GT3 RS
+
+- **Replacement:** Comet S2.
+- **Spawn ID:** `comet7`.
+- **Engine sound:** real flat-six, included.
+- **Original creator:** [jasonUWU](https://sketchfab.com/jason0128022280).
+- **3D model:** [View on Sketchfab](https://sketchfab.com/3d-models/porsche-911-gt3-rs-semester-2-5fd62615f72a4012a5ebc15cd4c64461).
+- **Original license:** CC BY 4.0.
+- **Conversion:** Valoria Mods.
+
 ## 🔊 Engine Sounds
 
 | Sound | Heard on | Recording |
 |---|---|---|
 | Audi 4.0 TFSI V8 | Animus (RS7), and also the Paragon and Schafter S, which share it in the game | [The Drivers Hub](https://www.youtube.com/watch?v=G106vgrWvfc), CC BY 3.0 |
 | Volvo T6 four-cylinder | V-STR (S90) | [FiExhaust](https://www.youtube.com/watch?v=wIZH4a6pyC0), CC BY 3.0 |
+| Porsche 911 GT3 RS flat-six | Comet S2 (GT3 RS), and also the Astron and Growler, which share it in the game | [Automotion Media](https://www.youtube.com/watch?v=otznJ2rBoks), CC BY 3.0 |
 
 Sounds work with or without the cars. More are in progress.
 
@@ -194,23 +206,29 @@ Community feedback is welcome to help us improve compatibility.
 
 ### 🛠️ Installation Instructions
 
-1. Download `Valoria-Real-Vehicles-v2.2.0.zip`.
+1. Download `Valoria-Real-Vehicles-v2.3.0.zip`.
 2. Extract the entire ZIP outside your game directory.
 3. Close GTA VI and your launcher completely.
-4. Run `install.bat`.
-5. Select your launcher, or paste the path of its folder. Type `F` to browse for it.
+4. Open `Valoria-Installer.exe`.
+5. Tick your launcher. Not in the list? Click **Add a folder**, or drop its folder on the window.
 6. Choose cars and sounds, cars only, or sounds only.
-7. Type `Y` to confirm the installation. Building the cars takes a minute or two.
-8. If your game is not detected, select the folder containing `levels.rpf`.
+7. If your game is not detected, select the folder containing `levels.rpf`.
+8. Click **Install**. Building the cars takes a minute or two.
 9. Launch GTA VI and spawn your desired vehicle.
+
+<p align="center">
+  <img src="installer/art/window.jpg" alt="The Valoria installer window" width="760">
+</p>
 
 The installer also opens the official Valoria Discord invitation in your browser. Joining is entirely optional.
 
+**Windows shows a blue "Windows protected your PC" screen?** The program is not signed, because a signing certificate is paid. Its full source is in [`installer`](installer), and `installer\build.bat` builds it with the compiler that comes with Windows. If you prefer not to use it, run `install.bat`: it does exactly the same thing in a text window.
+
 > 🛡️ Your original game files are only read, never modified.
 
-## 🔄 Updating from 2.0.0 or 2.1.0
+## 🔄 Updating from 2.0, 2.1 or 2.2
 
-Close the game and your launcher, then run the new `install.bat`. It updates the loader and our cars, and adds what is missing. A car folder that you edited yourself is not replaced.
+Close the game and your launcher, then run the new `Valoria-Installer.exe` or `install.bat`. It updates the loader and our cars, and adds what is missing. A car folder that you edited yourself is not replaced.
 
 With LARP More Better 0.9, the installer uses the launcher's main folder instead of `bin`.
 
@@ -278,9 +296,9 @@ Remove the underscore from the vehicle folder name.
 ### 🗑️ Uninstallation
 
 1. Close GTA VI and your launcher.
-2. Run `uninstall.bat`.
+2. Open `Valoria-Installer.exe` and choose **Uninstall**, or run `uninstall.bat`.
 3. Select your launcher.
-4. Follow the on-screen instructions.
+4. Choose what to remove.
 
 The uninstaller removes the files added by Valoria while preserving unrelated and modified files.
 
@@ -314,6 +332,12 @@ Valoria Real Vehicles remains under active development. Some limitations exist d
 - Some tuning parts are empty.
 - Corvette: the headlights are always raised.
 
+### Porsche 911 GT3 RS
+
+- Interior, engine and wheels are the game's own.
+- Some tuning parts are empty.
+- The door lettering disappears at a distance.
+
 These limitations will be investigated as development progresses.
 
 ## 🗺️ Development Roadmap
@@ -333,6 +357,7 @@ These limitations will be investigated as development progresses.
 - [x] LARP More Better 0.9 support.
 - [x] Toyota AE86, Volvo S90, Porsche 911 (930) Turbo and Chevrolet Corvette C2.
 - [x] Installer support for Tequila, Vodka Continued and Suspect Classic.
+- [x] Porsche 911 GT3 RS and its real engine sound.
 
 ### 🚧 Upcoming
 
@@ -418,8 +443,10 @@ Valoria Real Vehicles would not be possible without the talented creators, devel
 | 🎨 **[lazercar](https://sketchfab.com/lazercar)** | Original Volvo S90 3D model |
 | 🎨 **[Lionsharp Studios](https://sketchfab.com/lionsharp)** | Original Porsche 911 (930) Turbo 3D model |
 | 🎨 **[Kryox Shade](https://sketchfab.com/kryoxshade)** | Original Chevrolet Corvette C2 3D model |
+| 🎨 **[jasonUWU](https://sketchfab.com/jason0128022280)** | Original Porsche 911 GT3 RS 3D model |
 | 🔊 **The Drivers Hub** | Audi V8 engine recording |
 | 🔊 **FiExhaust** | Volvo engine recording |
+| 🔊 **Automotion Media** | Porsche 911 GT3 RS engine recording |
 | 🎨 **VTDAT23, outpiston, VuckyZ123** | 3D models used in version 2.0.0 |
 | 🛠️ **[Kagasaki](https://gta6-mods.fr/en/profile/Kit2222/)** | Conversion methods, scripts and technical guidance |
 | ⚙️ **[Zelbrad](https://github.com/Zelbrad)** | VIda LARP car pack format |
@@ -437,8 +464,10 @@ Valoria Real Vehicles would not be possible without the talented creators, devel
 - [Volvo S90 Recharge — lazercar](https://sketchfab.com/3d-models/volvo-s90-recharge-free-9462b07c10244fd4a28d86846dc9e3a9)
 - [Porsche 911 (930) Turbo 1975 — Lionsharp Studios](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e)
 - [Chevrolet Corvette C2 1963 — Kryox Shade](https://sketchfab.com/3d-models/1963-chevy-corvette-c2-stingray-11b73ee6e15445f6bd488d6ffc2b82a8)
+- [Porsche 911 GT3 RS (semester 2) — jasonUWU](https://sketchfab.com/3d-models/porsche-911-gt3-rs-semester-2-5fd62615f72a4012a5ebc15cd4c64461)
 - [Audi S6 engine and exhaust sound — The Drivers Hub](https://www.youtube.com/watch?v=G106vgrWvfc)
 - [Volvo XC60 with Fi Exhaust — FiExhaust](https://www.youtube.com/watch?v=wIZH4a6pyC0)
+- [Porsche 991 GT3 RS — Automotion Media](https://www.youtube.com/watch?v=otznJ2rBoks)
 - [Kagasaki — GTA6-Mods.fr](https://gta6-mods.fr/en/profile/Kit2222/)
 - [VIda LARP — Zelbrad](https://github.com/Zelbrad/VIda-R34)
 - [Original GTA VI Real Vehicles Pack — Politohh](https://github.com/Politohh/gta6-real-vehicles-pack)
@@ -458,8 +487,8 @@ Full credit for all original models, tools and resources belongs to their respec
 | Original BMW M4 3D model | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Original Ford Mustang 1965 3D model | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Original Audi RS7 2014 3D model | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Original Toyota AE86, Volvo S90, Porsche 911 (930) Turbo and Corvette C2 3D models | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Original Audi V8 and Volvo recordings | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Original Toyota AE86, Volvo S90, Porsche 911 (930) Turbo, Corvette C2 and Porsche 911 GT3 RS 3D models | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Original Audi V8, Volvo and Porsche GT3 RS recordings | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Valoria vehicle conversions | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | Scripts and tests | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | VODKA-CarPacks loader | GPL-3.0-or-later |

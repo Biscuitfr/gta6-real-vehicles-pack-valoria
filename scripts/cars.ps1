@@ -1,7 +1,9 @@
 # Valoria Real Vehicles - car pack installer. Windows PowerShell 5.1.
 # Adds cars\<pack> and mods\VODKA-CarPacks.dll beside a launcher's engine. levels.rpf and audio.rpf are only read, to rebuild each car and engine sound on this PC. They are never changed.
 # Cars come from the cars folder, engine sounds from the sounds folder (packs named Valoria-Sound-...). The player picks both, or one of them.
-param([ValidateSet('install','uninstall')][string]$Action='install',[string[]]$Launcher,[string]$Cars,[string]$Sounds,[ValidateSet('both','cars','sounds')][string]$Content,[string]$Game,[switch]$Yes)
+# For the graphical installer: -Action launchers and -Action game only look and print lines (@launcher|folder|kind|installed packs, @game|levels.rpf; each field is base64 of UTF-8).
+# -Cancel names a file: if it appears before the first launcher is changed, everything stops. @install is printed once that is no longer possible.
+param([ValidateSet('install','uninstall','launchers','game')][string]$Action='install',[string[]]$Launcher,[string]$Cars,[string]$Sounds,[ValidateSet('both','cars','sounds')][string]$Content,[string]$Game,[string]$Cancel,[switch]$Yes)
 $ErrorActionPreference='Stop'
 $Root=Split-Path -Parent $PSScriptRoot
 if(!$Cars){$Cars=Join-Path $Root 'cars'};if(!$Sounds){$Sounds=Join-Path $Root 'sounds'}
@@ -11,6 +13,8 @@ $Engines=[ordered]@{'vodka-continued.exe'='Vodka Continued';'vodka.exe'='VODKA';
 $OldLoaders='2CACD2DB672AB26AC11065D13E317610D85F24FD704A472C5818AB1D83728794','B8BBD11982D3353717CF0BF4552CDDEA6D9AEC82B1F07770D7D90D7D8A18128A'   # our 1.0.0 and 1.1.1: replaced by the one in this download
 # Two cars can keep their lamps in one block of the game. A pack made before the other one existed holds only its own: that block is replaced by the common one.
 $OldBlocks='B08786A785E0D8A455F531B82FA27B3A744A75F6E40E1FAF507F5C08E8E711F6','D5C4858FFE9858848922830DF813476896DDA65138A30150D26B5D17783A044E'   # v2.1.0: Porsche 911 GT3 RS, Ferrari Testarossa
+# Lamp tables shared by several cars. When two of our packs come from two downloads, both get the block with the rows of the two.
+$LampBlocks='levels.rpf|0x10dffe6220','levels.rpf|0x113dc84810','levels.rpf|0x114226d000','levels.rpf|0x1134f45140'
 $NativeKind='LARP More Better 0.9 or later';$SuspectKind='Suspect'
 function Get-Sha([string]$p){(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash}
 function Test-Link([string]$p){(Test-Path -LiteralPath $p) -and ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)}
@@ -87,6 +91,8 @@ function Resolve-Game([string]$g){
   $g=$g.Trim().Trim('"');if(Test-Path -LiteralPath $g -PathType Container){$g=Join-Path $g 'levels.rpf'}
   if(!(Test-Path -LiteralPath $g -PathType Leaf)){throw 'No levels.rpf there. Choose the folder that contains GTA6.exe and levels.rpf. Nothing was changed.'};(Get-Item -LiteralPath $g -Force).FullName
 }
+function ConvertTo-Field([string]$s){[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($s))}
+function Assert-Going{if($Cancel -and (Test-Path -LiteralPath $Cancel)){throw 'Cancelled. Nothing was changed.'}}
 function Test-Sound([string]$name){$name -like 'Valoria-Sound-*'}
 function Get-Source([string]$dir){@(Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -notmatch '^[._-]' -and ((Test-Path -LiteralPath (Join-Path $_.FullName 'recipe.bin')) -or (Test-Path -LiteralPath (Join-Path $_.FullName 'patches.txt')))})}
 function Select-Content([string]$verb){
@@ -107,10 +113,10 @@ function Build-Cars([string]$to){
     else{Write-Host '  not found, choose your GTA VI folder.';$d=Select-Folder 'Choose your GTA VI folder (the one with levels.rpf)';if(!$d){throw 'Cancelled. Nothing was changed.'};$g=Resolve-Game $d}
     Write-Host "  $g"
   }
-  Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'recipe.cs')))
+  $script:GameFile=$g;Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'recipe.cs')))
   Write-Host "`nBuilding on your PC. This takes a minute or two."
   foreach($p in $rec){
-    Write-Host "  building $($p.Name)...";$o=Join-Path $to $p.Name
+    Assert-Going;Write-Host "  building $($p.Name)...";$o=Join-Path $to $p.Name
     try{[void][ValoriaRecipe]::Build((Join-Path $p.FullName 'recipe.bin'),$g,$o,$p.Name)}catch{$e=$_.Exception;while($e.InnerException){$e=$e.InnerException};throw "$($p.Name): $($e.Message)"}
   }
 }
@@ -146,6 +152,14 @@ function Test-Same([string]$from,[string]$to){
   $x=@(Get-ChildItem -LiteralPath $from -Recurse -File);if($x.Count -ne @(Get-ChildItem -LiteralPath $to -Recurse -File -Force).Count){return $false}
   foreach($f in $x){$q=$to+$f.FullName.Substring($from.Length);if(!(Test-Path -LiteralPath $q) -or (Get-Sha $q) -ne (Get-Sha $f.FullName)){return $false}};$true
 }
+# rewrites a freshly built lamp block with the other pack's rows added; $Undo keeps it as it was, for the next launcher. False if they do not fit together.
+function Join-Lamps([string]$k,[string]$file,[string]$other){
+  if(!$GameFile -or $LampBlocks -notcontains $k){return $false}
+  $new=[ValoriaRecipe]::Merge($GameFile,[Convert]::ToInt64($k.Split('|')[1],16),[IO.File]::ReadAllBytes($file),[IO.File]::ReadAllBytes($other));if(!$new){return $false}
+  $z=[IO.Path]::ChangeExtension($file,'.z');foreach($f in $file,$z){if(!$Undo.ContainsKey($f) -and (Test-Path -LiteralPath $f)){$Undo[$f]=[IO.File]::ReadAllBytes($f)}}
+  if(Test-Path -LiteralPath $z){$e=0;$q=[ValoriaDeflate]::Fit($new,[int](Get-Item -LiteralPath $z).Length,[ref]$e);if($q){[IO.File]::WriteAllBytes($z,$q)}}   # too big for its space: the native engines keep the pack's own rows
+  [IO.File]::WriteAllBytes($file,$new);$true
+}
 function Install-Cars([string]$dir){
   Assert-Closed $dir
   $packs=@(Get-ChildItem -LiteralPath $Cars -Directory|Where-Object{$_.Name -notmatch '^[._-]' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'patches.txt'))})
@@ -163,7 +177,8 @@ function Install-Cars([string]$dir){
       if(!(Test-Path -LiteralPath $r[$k].File) -or (Get-Item -LiteralPath $r[$k].File).Length -ne $r[$k].Size){throw "$($p.Name) is incomplete. Extract the whole ZIP again."}
       foreach($o in $used[$k]){
         $h=if(Test-Path -LiteralPath $o.File){Get-Sha $o.File};if($h -eq (Get-Sha $r[$k].File)){continue}   # the same block in both: nothing to choose
-        $rel=$o.File.Substring($dir.Length+1);if($h -and $OldBlocks -contains $h -and $old -and @($old.files|Where-Object{$_.path -eq $rel -and $_.sha256 -eq $h}).Count){$swap[$rel]=$r[$k].File;continue}
+        $rel=$o.File.Substring($dir.Length+1);$byUs=$h -and $old -and @($old.files|Where-Object{$_.path -eq $rel -and $_.sha256 -eq $h}).Count
+        if($byUs -and ($OldBlocks -contains $h -or (Join-Lamps $k $r[$k].File $o.File))){$swap[$rel]=$r[$k].File;continue}
         throw "$($p.Name) replaces the same car or sound as '$($o.Name)', already in this launcher. Nothing was changed."
       }
       if($mine[$k] -and (Get-Sha $mine[$k].File) -ne (Get-Sha $r[$k].File)){throw "$($p.Name) and $($mine[$k].Name) replace the same car or sound. Nothing was changed."};$mine[$k]=[pscustomobject]@{Name=$p.Name;File=$r[$k].File}
@@ -193,6 +208,7 @@ function Install-Cars([string]$dir){
     }else{$files=$rest+$add;Save-Record $dir $files $ours;Move-Item -LiteralPath $tmp -Destination $to;Write-Host "  installed: $($p.Name)" -ForegroundColor Green}
   }
   foreach($rel in $swap.Keys){
+    if((Get-Sha $swap[$rel]) -eq (Get-Sha (Join-Path $dir $rel))){continue}
     foreach($x in '.bin','.z'){
       $s=[IO.Path]::ChangeExtension($swap[$rel],$x);$q=[IO.Path]::ChangeExtension($rel,$x);if(!(Test-Path -LiteralPath $s)){continue}
       $t=Join-Path $dir $q;Copy-Item -LiteralPath $s -Destination "$t.new" -Force;$h=Get-Sha $s;if((Get-Sha "$t.new") -ne $h){throw "Copy error on $q"}
@@ -224,6 +240,19 @@ function Uninstall-Cars([string]$dir){
   Write-Host '  removed.' -ForegroundColor Green
 }
 try{
+  if($Action -eq 'launchers'){
+    $found=@(if($Launcher){foreach($l in $Launcher){$e=Resolve-Engine (Resolve-Typed $l);if(!$e){throw "No supported launcher in: $l"};$e}}else{Find-Launchers|Sort-Object Dir -Unique})
+    foreach($e in $found){   # a damaged record must not hide the other launchers
+      $names=@(try{foreach($d in Get-Installed $e.Dir){(Get-Record $d).files|Where-Object{$_}|ForEach-Object{$_.path.Split('\')[1]}}}catch{})|Sort-Object -Unique
+      Write-Host ('@launcher|{0}|{1}|{2}' -f (ConvertTo-Field $e.Dir),(ConvertTo-Field $e.Kind),(ConvertTo-Field ($names -join ',')))
+    }
+    exit 0
+  }
+  if($Action -eq 'game'){
+    $found=@(if($Game){$g=Resolve-Game $Game;if((Get-Item -LiteralPath $g -Force).Length -ne $GameSize){throw 'This levels.rpf is not from build 1.0.2.1. Nothing was changed.'};$g}else{Find-Game @($Launcher|Where-Object{$_}|ForEach-Object{Resolve-Typed $_})|Sort-Object -Unique})
+    foreach($g in $found){Write-Host "@game|$(ConvertTo-Field $g)"}
+    exit 0
+  }
   Write-Host "`nValoria Real Vehicles - $Action`n" -ForegroundColor Cyan
   $list=@()
   if($Launcher){foreach($l in $Launcher){$e=Resolve-Engine $l;if(!$e){throw "No supported launcher in: $l"};$list+=$e}}
@@ -246,8 +275,8 @@ try{
     if(@($names|Where-Object{Test-Sound $_}).Count -and @($names|Where-Object{!(Test-Sound $_)}).Count){$Content=Select-Content 'remove'}
   }
   if($Action -eq 'install' -and !$Yes){Write-Host "`nMade for GTA VI build 1.0.2.1 only. Your game files are read, never modified.";if((Read-Host 'Continue? (Y/N)') -notmatch '^[yYoO]'){Write-Host 'Cancelled.';exit 0}}
-  if($Action -eq 'install'){foreach($e in $list){Assert-Closed $e.Dir};$Work=Join-Path ([IO.Path]::GetTempPath()) ('valoria-build-'+[guid]::NewGuid().ToString('N'));Build-Cars $Work;$Cars=$Work}
-  foreach($e in $list){Write-Host "`n$($e.Kind)  $($e.Dir)";if($Action -eq 'install'){Install-Cars $e.Dir}else{$at=@(Get-Installed $e.Dir);if(!$at){$at=@($e.Dir)};foreach($d in $at){Uninstall-Cars $d}}}
+  if($Action -eq 'install'){foreach($e in $list){Assert-Closed $e.Dir};$Work=Join-Path ([IO.Path]::GetTempPath()) ('valoria-build-'+[guid]::NewGuid().ToString('N'));Build-Cars $Work;$Cars=$Work;Assert-Going;if($Cancel){Write-Host '@install'}}
+  foreach($e in $list){Write-Host "`n$($e.Kind)  $($e.Dir)";if($Action -eq 'install'){$Undo=@{};try{Install-Cars $e.Dir}finally{foreach($f in $Undo.Keys){[IO.File]::WriteAllBytes($f,$Undo[$f])}}}else{$at=@(Get-Installed $e.Dir);if(!$at){$at=@($e.Dir)};foreach($d in $at){Uninstall-Cars $d}}}
   Write-Host "`nDone. Start the game with your usual launcher.`n" -ForegroundColor Green;$code=0
 }catch{Write-Host "`nStopped: $($_.Exception.Message)`n" -ForegroundColor Red;$code=1}
 finally{if($Work -and (Test-Path -LiteralPath $Work)){Remove-Item -LiteralPath $Work -Recurse -Force}}

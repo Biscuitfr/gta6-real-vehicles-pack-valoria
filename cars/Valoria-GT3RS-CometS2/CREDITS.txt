@@ -1,0 +1,12 @@
+Porsche 911 GT3 RS, replaces the Comet S2 in GTA VI build 1.0.2.1.
+
+3D model: "Porsche 911 GT3 RS (semester 2)" by jasonUWU, CC BY 4.0
+  https://sketchfab.com/3d-models/porsche-911-gt3-rs-semester-2-5fd62615f72a4012a5ebc15cd4c64461
+  https://creativecommons.org/licenses/by/4.0/
+  Changes by Valoria: scaled, split into parts, simplified, fitted to the Comet S2, door stripes redrawn, plates removed. Interior, engine and wheels are the game's.
+Conversion method and base scripts: Kagasaki, CC BY-NC-SA 4.0
+Conversion: Valoria. Not affiliated with Porsche or Rockstar Games.
+
+This car is shared under CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Free use only, with these credits. Never sell it or put it behind a paywall.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

@@ -1,31 +1,33 @@
-VALORIA REAL VEHICLES v2.2.0
+VALORIA REAL VEHICLES v2.3.0
 https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria
 
 FRANCAIS
 1. Extrais tout le ZIP, en dehors du dossier du jeu.
 2. Ferme le jeu et ton launcher.
-3. Ouvre install.bat et choisis ton launcher (LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, SHADDER).
-   Launcher absent de la liste ou dans un dossier cache (AppData) ? Colle le chemin de son dossier.
+3. Ouvre Valoria-Installer.exe et coche ton launcher (LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, SHADDER).
+   Launcher absent de la liste ? Clique sur "Ajouter un dossier", ou glisse son dossier dans la fenetre.
    L'invitation Discord Valoria s'ouvre dans ton navigateur. Rejoindre est facultatif.
-4. Choisis : 1 voitures et sons, 2 voitures seulement, 3 sons seulement.
-Tu as deja la v2.0 ou la v2.1 ? Lance ce install.bat par-dessus, sans rien desinstaller.
+4. Choisis ce que tu veux (voitures, sons ou les deux), puis clique sur Installer.
+   Ecran bleu "Windows a protege votre ordinateur" ? Le programme n'est pas signe. Tu peux utiliser install.bat a la place : il fait la meme chose.
+Tu as deja la v2.0, la v2.1 ou la v2.2 ? Installe celui-ci par-dessus, sans rien desinstaller.
 La preparation des voitures prend une a deux minutes. Suspect : choisis son moteur Classic.
 Il faut GTA VI 1.0.2.1 avec levels.rpf et audio.rpf non modifies. Le jeu est seulement lu, jamais modifie.
 Tu as l'ancien pack de 157 vehicules ? Desinstalle-le d'abord avec son propre uninstall.bat.
-Pour tout enlever : uninstall.bat.
+Pour tout enlever : Valoria-Installer.exe, "Desinstaller" (ou uninstall.bat).
 
 ENGLISH
 1. Extract the whole ZIP, outside the game folder.
 2. Close the game and your launcher.
-3. Open install.bat and pick your launcher (LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, SHADDER).
-   Launcher not listed, or in a hidden folder (AppData)? Paste its folder path.
+3. Open Valoria-Installer.exe and tick your launcher (LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, SHADDER).
+   Launcher not listed? Click "Add a folder", or drop its folder on the window.
    The Valoria Discord invite opens in your browser. Joining is optional.
-4. Choose: 1 cars and sounds, 2 cars only, 3 sounds only.
-Already have v2.0 or v2.1? Run this install.bat over it, no need to uninstall.
+4. Choose what you want (cars, sounds or both), then click Install.
+   Blue "Windows protected your PC" screen? The program is not signed. You can use install.bat instead: it does the same thing.
+Already have v2.0, v2.1 or v2.2? Install this one over it, no need to uninstall.
 Building the cars takes a minute or two. Suspect: choose its Classic engine.
 You need GTA VI 1.0.2.1 with an unmodified levels.rpf and audio.rpf. The game is only read, never changed.
 Coming from the 157-vehicle pack? Remove it first with its own uninstall.bat.
-To remove everything: uninstall.bat.
+To remove everything: Valoria-Installer.exe, "Uninstall" (or uninstall.bat).
 
 IN GAME / EN JEU
 BMW M4 Competition = Cypher (cypher)
@@ -35,3 +37,4 @@ Toyota AE86 Sprinter Trueno = Futo (futo)
 Volvo S90 Recharge = V-STR (vstr), real engine sound / vrai son moteur
 Porsche 911 (930) Turbo 1975 = Comet Retro (cometretro)
 Chevrolet Corvette C2 1963 = Coquette Classic (coquette2)
+Porsche 911 GT3 RS = Comet S2 (comet7), real engine sound / vrai son moteur

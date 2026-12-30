@@ -48,6 +48,41 @@ try{
   Check 'uninstall keeps other cars, edited files and the loader' ((Run uninstall $d $c) -eq 0 -and (Test-Path "$d\cars\Someone\patches.txt") -and (Test-Path "$d\cars\Car-A\car\a.bin") -and !(Test-Path "$d\cars\Car-B") -and (Test-Path "$d\mods\VODKA-CarPacks.dll"))
   $d=New-Launcher 'Broken' 'vodka.exe';$b=Snap $d;$x="$T\bad download";Pack $x 'Car-A' '0x10' 'aaaa';[IO.File]::WriteAllText("$x\Car-A\car\a.bin",'aa');Check 'incomplete download refused' ((Run install $d $x) -eq 1 -and (Snap $d) -eq $b)
   $d=New-Launcher 'Empty' 'vodka.exe';[void](New-Item -ItemType Directory "$T\none");Check 'no car: clear message' ((Run install $d "$T\none") -eq 1 -and $script:out -match 'No car or sound found')
+  # the graphical installer: its exact command line, output read through a pipe, folders with accents, spaces, apostrophes and brackets
+  function Lit($s){"'"+[Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($s)+"'"}
+  function Exe($tail,$script=$S){
+    $i=New-Object Diagnostics.ProcessStartInfo($ps,('-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "'+"& $(Lit $script) $tail; exit `$LASTEXITCODE".Replace('"','\"')+'"'));$i.UseShellExecute=$false;$i.CreateNoWindow=$true;$i.RedirectStandardOutput=$true
+    $p=[Diagnostics.Process]::Start($i);$script:out=$p.StandardOutput.ReadToEnd();$p.WaitForExit();$p.ExitCode
+  }
+  function Fields($tag){foreach($l in $script:out -split "`r?`n"){if($l.StartsWith("@$tag|")){,@($l.Split('|')|Select-Object -Skip 1|ForEach-Object{[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_))})}}}
+  function Left{@(Get-ChildItem -LiteralPath "$T\temp" -Directory -Filter 'valoria-build-*').Count}
+  $odd="$([char]0xC9)t$([char]0xE9) d'ici $([char]0x2019) [1]";$d1=New-Launcher "$odd\un" 'vodka.exe';$d2=New-Launcher "$odd\deux" 'tequila.exe';$b1=Snap $d1;$b2=Snap $d2;$two="$(Lit $d1),$(Lit $d2)"
+  $src="-Cars $(Lit $c) -Sounds $(Lit "$T\no sounds") -Yes";[void](Run install $d1 $c);$m=Snap $d1
+  $r=Exe "-Action launchers -Launcher $two";$f=@(Fields launcher)
+  Check 'exe: list, given folders with what is installed' ($r -eq 0 -and $f.Count -eq 2 -and ($f[0] -join '|') -ceq "$d1|VODKA|Car-A,Car-B" -and ($f[1] -join '|') -ceq "$d2|Tequila|" -and $script:out.Trim() -cmatch '^@launcher\|\S+\r?\n@launcher\|\S+$' -and (Snap $d1) -eq $m)
+  $env:VALORIA_TEST=$T;$x='"%VALORIA_TEST%\'+$odd+'\un\vodka.exe"';$r=Exe "-Action launchers -Launcher $(Lit $x)";$f=@(Fields launcher);Check 'exe: list, quoted path of the exe with a variable' ($r -eq 0 -and $f.Count -eq 1 -and $f[0][0] -ceq $d1)
+  $x=New-Launcher "$odd\rien" 'game.exe';Check 'exe: list, unsupported folder refused' ((Exe "-Action launchers -Launcher $(Lit $d1),$(Lit $x)") -eq 1 -and $script:out -match 'Stopped: No supported launcher in: ' -and !(Fields launcher))
+  Check 'exe: list, missing folder refused' ((Exe "-Action launchers -Launcher $(Lit "$T\nowhere")") -eq 1 -and $script:out -match 'No supported launcher in: ')
+  [void](Run uninstall $d1 $c);$x=New-Launcher "$odd\abime" 'vodka.exe';[void](New-Item -ItemType Directory "$x\cars");[IO.File]::WriteAllText("$x\cars\valoria-cars.json",'{broken')
+  $r=Exe "-Action launchers -Launcher $(Lit $x),$(Lit $d2)";$f=@(Fields launcher);Check 'exe: list, a damaged record does not hide the others' ($r -eq 0 -and $f.Count -eq 2 -and $f[0][2] -ceq '' -and $f[1][0] -ceq $d2)
+  # a tiny fake game and a recipe that replaces its only block
+  $own=[Text.Encoding]::ASCII.GetBytes('stock data');$new=[Text.Encoding]::ASCII.GetBytes('new car!!!');$h=[Security.Cryptography.SHA256]::Create();$gd="$T\$odd\jeu";$rs="$T\$odd\recipes";[void](New-Item -ItemType Directory $gd,"$rs\Car-R")
+  $m=New-Object IO.MemoryStream;$z=New-Object IO.Compression.DeflateStream($m,[IO.Compression.CompressionMode]::Compress,$true);$z.Write($own,0,10);$z.Close();$st=[byte[]](0x78,0xda)+$m.ToArray()+(New-Object byte[] 9);[IO.File]::WriteAllBytes("$gd\levels.rpf",[byte[]]((New-Object byte[] 64)+$st+(New-Object byte[] 40)))
+  $m=New-Object IO.MemoryStream;$z=New-Object IO.Compression.DeflateStream($m,[IO.Compression.CompressionMode]::Compress,$true);$w=New-Object IO.BinaryWriter($z);$w.Write('levels.rpf');$w.Write([byte[]](1,64,$st.Length,10));$w.Write([byte[]]$h.ComputeHash($own));$w.Write([byte[]]$h.ComputeHash($new));$w.Write([byte]10);$w.Write($new);$w.Write([byte]0);$w.Flush();$z.Close()
+  [IO.File]::WriteAllBytes("$rs\Car-R\recipe.bin",[Text.Encoding]::ASCII.GetBytes('VRV1')+$m.ToArray());$gs=Snap $gd
+  Check 'exe: game of another size refused' ((Exe "-Action game -Game $(Lit $gd)") -eq 1 -and $script:out -match 'not from build 1\.0\.2\.1' -and !(Fields game))
+  Check 'exe: folder without a game refused' ((Exe "-Action game -Game $(Lit $d1)") -eq 1 -and $script:out -match 'No levels\.rpf there')
+  # the right size, in a copy of the installer that expects the fake game's
+  $q="$T\$odd\copy";[void](New-Item -ItemType Directory $q);$x=[IO.File]::ReadAllText($S);$y=$x.Replace('$GameSize=76155065056',"`$GameSize=$((Get-Item -LiteralPath "$gd\levels.rpf").Length)");[IO.File]::WriteAllText("$q\cars.ps1",$y)
+  $x1='"'+$gd+'"';$r=Exe "-Action game -Game $(Lit $x1)" "$q\cars.ps1";$f=@(Fields game);Check 'exe: right game accepted, full path given' ($x -ne $y -and $r -eq 0 -and $f.Count -eq 1 -and $f[0][0] -ceq "$gd\levels.rpf" -and $script:out.Trim() -cmatch '^@game\|\S+$')
+  # -Cancel: the file is there before the first car is built, or (packs that need no building) at the last check
+  $stop="$T\$odd\stop";$car="-Content both -Cars $(Lit $rs) -Sounds $(Lit "$T\no sounds") -Game $(Lit $gd) -Yes";[IO.File]::WriteAllText($stop,'')
+  Check 'exe: cancel before a car is built, nothing changed or left' ((Exe "-Action install -Launcher $two $car -Cancel $(Lit $stop)") -eq 1 -and $script:out -match 'Stopped: Cancelled\. Nothing was changed\.' -and $script:out -match 'Building on your PC' -and $script:out -notmatch 'building Car-R|@install' -and (Snap $d1) -eq $b1 -and (Snap $d2) -eq $b2 -and !(Left))
+  Check 'exe: cancel just before the install, nothing changed or left' ((Exe "-Action install -Launcher $two $src -Cancel $(Lit $stop)") -eq 1 -and $script:out -match 'Cancelled\. Nothing was changed\.' -and $script:out -notmatch '@install' -and (Snap $d1) -eq $b1 -and (Snap $d2) -eq $b2 -and !(Left))
+  Remove-Item -LiteralPath $stop
+  Check 'exe: two launchers at once, @install between build and install' ((Exe "-Action install -Launcher $two $car -Cancel $(Lit $stop)") -eq 0 -and $script:out -match '(?s)building Car-R.*\n@install\r?\n.*installed: Car-R.*installed: Car-R.*Done\.' -and ([regex]::Matches($script:out,'@install')).Count -eq 1 -and !@($d1,$d2|Where-Object{[IO.File]::ReadAllText("$_\cars\Car-R\car\40.bin") -cne 'new car!!!'}) -and !(Left))
+  Check 'exe: without -Cancel no @install line' ((Exe "-Action install -Launcher $two $car") -eq 0 -and $script:out -match 'already installed: Car-R' -and $script:out -notmatch '@install')
+  Check 'exe: two launchers uninstalled, folders and game as before' ((Exe "-Action uninstall -Launcher $two -Yes") -eq 0 -and (Snap $d1) -eq $b1 -and (Snap $d2) -eq $b2 -and (Snap $gd) -eq $gs)
   }
   if($Part -in 'all','content'){
   # recipe: a tiny fake levels.rpf with one block at 0x40; the recipe keeps 'stock ', adds 'NEW!' and copies the end
@@ -144,6 +179,28 @@ try{
   $x=[IO.File]::ReadAllText($S);$y=$x.Replace("`$OldBlocks='","`$OldBlocks='$((Get-FileHash "$o\Car-Old\car\l.bin").Hash)','");[IO.File]::WriteAllText($S,$y)
   Check 'shared lamps: our older block becomes the common one' ($x -ne $y -and (Run install $d $e) -eq 0 -and $script:out -match 'shared lamps updated: Car-Old' -and [IO.File]::ReadAllText("$d\cars\Car-Old\car\l.bin") -ceq 'both lamps' -and [IO.File]::ReadAllText("$d\cars\Car-Old\car\l.z") -ceq 'zboth lamps' -and [IO.File]::ReadAllText("$d\cars\Car-Old\car\a.bin") -ceq 'old')
   $m=Snap $d;Check 'shared lamps: again changes nothing, uninstall removes all' ((Run install $d $e) -eq 0 -and (Snap $d) -eq $m -and (Run uninstall $d $e) -eq 0 -and (Snap $d) -eq $b);$S=$S0
+  # packs from two downloads, each with its own rows of one lamp table: recipes on a tiny fake game, that block listed in a copy of the installer
+  $asc=[Text.Encoding]::ASCII;$own='game lamps: aaaa bbbb cccc end';$m=New-Object IO.MemoryStream;$z=New-Object IO.Compression.DeflateStream($m,[IO.Compression.CompressionMode]::Compress,$true);$z.Write($asc.GetBytes($own),0,30);$z.Close();$st=[byte[]](0x78,0xda)+$m.ToArray()+(New-Object byte[] 9)
+  [void](New-Item -ItemType Directory "$T\game l","$T\copy l");[IO.File]::WriteAllBytes("$T\game l\levels.rpf",(New-Object byte[] 64)+$st+(New-Object byte[] 400))
+  function Rec($root,$name,$lamps){
+    $m=New-Object IO.MemoryStream;$z=New-Object IO.Compression.DeflateStream($m,[IO.Compression.CompressionMode]::Compress,$true);$w=New-Object IO.BinaryWriter($z);$h=[Security.Cryptography.SHA256]::Create();$n=$asc.GetBytes($lamps)
+    $w.Write('levels.rpf');$w.Write([byte[]](1,64,$st.Length,30));$w.Write([byte[]]$h.ComputeHash($asc.GetBytes($own)));$w.Write([byte[]]$h.ComputeHash($n));$w.Write([byte]30);$w.Write($n);$w.Write([byte]0);$w.Flush();$z.Close()
+    [void](New-Item -ItemType Directory "$root\$name");[IO.File]::WriteAllBytes("$root\$name\recipe.bin",$asc.GetBytes('VRV1')+$m.ToArray())
+  }
+  function Lamp($d,$n){$q="$d\cars\$n\car\40";$y=[IO.File]::ReadAllBytes("$q.z");$i=New-Object IO.Compression.DeflateStream((New-Object IO.MemoryStream(,[byte[]]$y[2..($y.Length-1)])),[IO.Compression.CompressionMode]::Decompress);$t=[IO.File]::ReadAllText("$q.bin");if($t -cne (New-Object IO.StreamReader($i)).ReadToEnd() -or $y.Length -ne $st.Length){'bin and z differ'}else{$t}}
+  $r1="$T\rows 1";$r2="$T\rows 2";$r3="$T\rows 3";Rec $r1 'Car-M1' 'game lamps: XXXX bbbb cccc end';Rec $r1 'Car-M2' 'game lamps: XXXX bbbb cccc end';Rec $r2 'Car-N' 'game lamps: aaaa bbbb ZZZZ end';Rec $r3 'Car-O' 'game lamps: YYYY bbbb cccc end'
+  $q=Split-Path -Parent $PSScriptRoot;Copy-Item "$q\scripts","$q\loader" "$T\copy l" -Recurse;$S="$T\copy l\scripts\cars.ps1";$x=[IO.File]::ReadAllText($S);$y=$x.Replace("`$LampBlocks='","`$LampBlocks='levels.rpf|0x40','");[IO.File]::WriteAllText($S,$y);$g="$T\game l";$both='game lamps: XXXX bbbb ZZZZ end'
+  foreach($o in @(@('one then two',$r1,$r2),@('two then one',$r2,$r1))){
+    $d=New-Launcher "Rows $($o[0])" 'vodka.exe';$b=Snap $d;[void](Run install $d $o[1] $g)
+    Check "joined lamps, $($o[0]): all three cars get both rows" ($x -ne $y -and (Run install $d $o[2] $g) -eq 0 -and $script:out -match 'shared lamps updated' -and (Lamp $d 'Car-M1') -ceq $both -and (Lamp $d 'Car-M2') -ceq $both -and (Lamp $d 'Car-N') -ceq $both)
+    $m=Snap $d;Check "joined lamps, $($o[0]): again changes nothing, both downloads" ((Run install $d $o[1] $g) -eq 0 -and $script:out -notmatch 'updated' -and (Run install $d $o[2] $g) -eq 0 -and (Snap $d) -eq $m)
+    Check "joined lamps, $($o[0]): same row in two ways refused, nothing changed" ((Run install $d $r3 $g) -eq 1 -and $script:out -match 'replaces the same car' -and (Snap $d) -eq $m)
+    Check "joined lamps, $($o[0]): uninstall restores the folder" ((Run uninstall $d $r1) -eq 0 -and (Snap $d) -eq $b)
+  }
+  $d=New-Launcher 'Rows edited' 'vodka.exe';[void](Run install $d $r1 $g);[IO.File]::WriteAllText("$d\cars\Car-M1\car\40.bin",'game lamps: xxxx bbbb cccc end');$m=Snap $d;Check 'joined lamps: an edited block is kept, nothing changed' ((Run install $d $r2 $g) -eq 1 -and (Snap $d) -eq $m)
+  $d1=New-Launcher 'Rows first' 'vodka.exe';$d2=New-Launcher 'Rows second' 'vodka.exe';[void](Run install $d1 $r1 $g)
+  $script:out=& $ps -NoProfile -ExecutionPolicy Bypass -Command "& '$S' -Action install -Launcher '$d1','$d2' -Cars '$r2' -Sounds '$T\no sounds' -Game '$g' -Yes"|Out-String
+  Check 'joined lamps: two launchers at once, each gets its own' ((Lamp $d1 'Car-N') -ceq $both -and (Lamp $d2 'Car-N') -ceq 'game lamps: aaaa bbbb ZZZZ end');$S=$S0
   }
 }finally{Remove-Item -LiteralPath $T -Recurse -Force}
 if($bad){"$bad failure(s)";exit 1};'all passed'

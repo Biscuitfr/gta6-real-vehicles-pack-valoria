@@ -1,0 +1,14 @@
+Real flat-six engine sound for the Comet S2 (Porsche 911 GT3 RS) in GTA VI build 1.0.2.1.
+The game shares this sound with the Astron and the Growler: they change too.
+
+Recording: "Porsche 991 GT3 RS: StartUp, Revs, CRAZY Acceleration!", by Automotion Media, CC BY 3.0, modified
+  https://www.youtube.com/watch?v=otznJ2rBoks
+  https://creativecommons.org/licenses/by/3.0/
+  This is the only recording used. Its author does not endorse this mod.
+  Changes by Valoria: short parts selected, cut into engine cycles, filtered, wind noise lowered, levels evened out,
+  cycles put back together on the game's engine speeds.
+  Above about 7,800 rpm the recorded engine is sped up (up to about 20 %). The idle is the car held at about 1,250 to 1,450 rpm, sped up to match the game.
+  High-rev lift-off was not recorded: it is made from the recorded full-throttle cycles, given the tone of the car's real lift-offs.
+  Start and stop sounds stay the game's own.
+Sound conversion: Valoria. Not affiliated with Porsche or Rockstar Games.
+recipe.bin holds only the new data. The installer completes it from the player's own game.

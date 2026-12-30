@@ -15,6 +15,19 @@ public static class ValoriaRecipe{
     using(var d=new DeflateStream(new MemoryStream(z,2,z.Length-2),CompressionMode.Decompress)){int n;while(k<size&&(n=d.Read(o,k,size-k))>0)k+=n;if(k!=size||d.ReadByte()!=-1)throw new InvalidDataException();}
     return o;
   }
+  // Two packs made apart can each hold their own rows of one table of the game (car lamps). Gives the block with the rows of both,
+  // from the game's own block; null if both changed the same byte in two ways. The game file is only read.
+  public static byte[] Merge(string game,long at,byte[] mine,byte[] other){
+    if(mine.Length!=other.Length)return null;byte[] own;
+    using(var g=new FileStream(game,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)){
+      var z=new byte[(int)Math.Min(mine.Length+mine.Length/100+4096L,g.Length-at)];g.Position=at;int k=0,m;while(k<z.Length&&(m=g.Read(z,k,z.Length-k))>0)k+=m;
+      own=new byte[mine.Length];k=0;using(var d=new DeflateStream(new MemoryStream(z,2,z.Length-2),CompressionMode.Decompress))while(k<own.Length&&(m=d.Read(own,k,own.Length-k))>0)k+=m;
+      if(k!=own.Length)throw new InvalidDataException(Wrong);
+    }
+    var o=new byte[own.Length];
+    for(int i=0;i<o.Length;i++){if(mine[i]!=own[i]&&other[i]!=own[i]&&mine[i]!=other[i])return null;o[i]=mine[i]!=own[i]?mine[i]:other[i];}
+    return o;
+  }
   const string Wrong="this game file is not the unmodified GTA VI 1.0.2.1 file. Another build, or a mod that edited it. Nothing was changed.";
   // writes outDir\car\*.bin and *.z and outDir\patches.txt, returns the number of blocks
   public static int Build(string recipe,string game,string outDir,string name){
