@@ -54,6 +54,14 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🔒 Responsible distribution | No original GTA VI game files included. |
 | 🗑️ Easy uninstallation | Removes the files added by the installer. |
 
+## 🆕 What's New in 2.3.1?
+
+- 🔎 **The installer finds your launcher in more places:** the folder where `VODKA-Setup.exe` installs (`%LOCALAPPDATA%\VODKA`), a Desktop synced by OneDrive, other drives, and the folder that VODKA, Vodka Continued and Tequila note in their own settings.
+- 📁 **Add a folder** also accepts the folder above the launcher.
+- 💬 If the search fails, the window says why.
+
+The cars and sounds are the same as in 2.3.0.
+
 ## 🆕 What's New in 2.3.0?
 
 - 🚘 **New car:** Porsche 911 GT3 RS, on the Comet S2.
@@ -206,7 +214,7 @@ Community feedback is welcome to help us improve compatibility.
 
 ### 🛠️ Installation Instructions
 
-1. Download `Valoria-Real-Vehicles-v2.3.0.zip`.
+1. Download `Valoria-Real-Vehicles-v2.3.1.zip`.
 2. Extract the entire ZIP outside your game directory.
 3. Close GTA VI and your launcher completely.
 4. Open `Valoria-Installer.exe`.
@@ -226,7 +234,7 @@ The installer also opens the official Valoria Discord invitation in your browser
 
 > 🛡️ Your original game files are only read, never modified.
 
-## 🔄 Updating from 2.0, 2.1 or 2.2
+## 🔄 Updating from an earlier 2.x
 
 Close the game and your launcher, then run the new `Valoria-Installer.exe` or `install.bat`. It updates the loader and our cars, and adds what is missing. A car folder that you edited yourself is not replaced.
 

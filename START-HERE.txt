@@ -1,4 +1,4 @@
-VALORIA REAL VEHICLES v2.3.0
+VALORIA REAL VEHICLES v2.3.1
 https://github.com/Biscuitfr/gta6-real-vehicles-pack-valoria
 
 FRANCAIS
@@ -9,7 +9,7 @@ FRANCAIS
    L'invitation Discord Valoria s'ouvre dans ton navigateur. Rejoindre est facultatif.
 4. Choisis ce que tu veux (voitures, sons ou les deux), puis clique sur Installer.
    Ecran bleu "Windows a protege votre ordinateur" ? Le programme n'est pas signe. Tu peux utiliser install.bat a la place : il fait la meme chose.
-Tu as deja la v2.0, la v2.1 ou la v2.2 ? Installe celui-ci par-dessus, sans rien desinstaller.
+Tu as deja une v2 plus ancienne ? Installe celui-ci par-dessus, sans rien desinstaller.
 La preparation des voitures prend une a deux minutes. Suspect : choisis son moteur Classic.
 Il faut GTA VI 1.0.2.1 avec levels.rpf et audio.rpf non modifies. Le jeu est seulement lu, jamais modifie.
 Tu as l'ancien pack de 157 vehicules ? Desinstalle-le d'abord avec son propre uninstall.bat.
@@ -23,7 +23,7 @@ ENGLISH
    The Valoria Discord invite opens in your browser. Joining is optional.
 4. Choose what you want (cars, sounds or both), then click Install.
    Blue "Windows protected your PC" screen? The program is not signed. You can use install.bat instead: it does the same thing.
-Already have v2.0, v2.1 or v2.2? Install this one over it, no need to uninstall.
+Already have an older v2? Install this one over it, no need to uninstall.
 Building the cars takes a minute or two. Suspect: choose its Classic engine.
 You need GTA VI 1.0.2.1 with an unmodified levels.rpf and audio.rpf. The game is only read, never changed.
 Coming from the 157-vehicle pack? Remove it first with its own uninstall.bat.

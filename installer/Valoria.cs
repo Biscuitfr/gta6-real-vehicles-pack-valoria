@@ -123,7 +123,7 @@ class Installer{
     }
     bool none=!places.Any(p=>p.Box.Visibility==Visibility.Visible);
     Say("Empty",!none?"":searching?T("Recherche de tes launchers...","Looking for your launchers..."):rm?T("Rien n'est installé par Valoria dans les launchers trouvés.","Nothing is installed by Valoria in the launchers found."):
-      T("Aucun launcher trouvé. Ajoute son dossier, ou glisse-le ici.","No launcher found. Add its folder, or drop it here."));
+      T("Aucun launcher trouvé. Clique sur « Ajouter un dossier » et choisis celui qui contient vodka.exe, larp.exe ou tequila.exe. Tu peux aussi le glisser ici.","No launcher found. Click \"Add a folder\" and choose the one that contains vodka.exe, larp.exe or tequila.exe. You can also drop it here."));
   }
 
   // ---- the script
@@ -149,6 +149,7 @@ class Installer{
   void FindPlaces(){
     Run("-Action launchers",l=>Listed(l,false),(c,e)=>{
       searching=false;var all=places.Where(p=>p.Names.Length>0).ToList();if(places.Count==1)places[0].Box.IsChecked=true;else if(all.Count==1&&!places.Any(p=>p.Box.IsChecked==true))all[0].Box.IsChecked=true;
+      if(c!=0)note=Error(e);   // the search itself failed: say why, instead of "none found"
       var box=F<StackPanel>("Cards");box.Children.Clear();foreach(var p in places.OrderBy(p=>p.Names.Length==0))box.Children.Add(p.Box);   // those that already have our cars first
       Texts();FindGame();});
   }
@@ -232,7 +233,7 @@ class Installer{
     if(string.IsNullOrEmpty(e))return T("L'installation s'est arrêtée sans message.","The installer stopped without a message.");
     if(!French)return e;
     var t=new[]{
-      @"^No supported launcher in: (.+?)(\. Choose.*)?$|Aucun launcher pris en charge dans ce dossier : $1",
+      @"^No supported launcher in: (.+?)(\. Choose.*)?$|Aucun launcher pris en charge dans ce dossier : $1. Choisis celui qui contient vodka.exe, larp.exe ou tequila.exe.",
       @"^Folder not found: (.+?)\. Nothing.*$|Dossier introuvable : $1",
       @"^Suspect has no engine yet.*$|Suspect n'a pas encore de moteur. Ouvre-le une fois, laisse-le en installer un, puis recommence. Rien n'a été changé.",
       @"^No levels\.rpf there.*$|Il n'y a pas de levels.rpf ici. Choisis le dossier qui contient GTA6.exe et levels.rpf. Rien n'a été changé.",

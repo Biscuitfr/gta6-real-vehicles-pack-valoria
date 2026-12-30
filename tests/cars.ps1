@@ -83,6 +83,16 @@ try{
   Check 'exe: two launchers at once, @install between build and install' ((Exe "-Action install -Launcher $two $car -Cancel $(Lit $stop)") -eq 0 -and $script:out -match '(?s)building Car-R.*\n@install\r?\n.*installed: Car-R.*installed: Car-R.*Done\.' -and ([regex]::Matches($script:out,'@install')).Count -eq 1 -and !@($d1,$d2|Where-Object{[IO.File]::ReadAllText("$_\cars\Car-R\car\40.bin") -cne 'new car!!!'}) -and !(Left))
   Check 'exe: without -Cancel no @install line' ((Exe "-Action install -Launcher $two $car") -eq 0 -and $script:out -match 'already installed: Car-R' -and $script:out -notmatch '@install')
   Check 'exe: two launchers uninstalled, folders and game as before' ((Exe "-Action uninstall -Launcher $two -Yes") -eq 0 -and (Snap $d1) -eq $b1 -and (Snap $d2) -eq $b2 -and (Snap $gd) -eq $gs)
+    # the search itself, on a made-up user: where VODKA-Setup.exe installs, a Desktop in OneDrive, folders noted in the launchers' settings, a folder in the user's home
+    $keep=@{};foreach($v in 'USERPROFILE','LOCALAPPDATA','APPDATA','OneDrive'){$keep[$v]=[Environment]::GetEnvironmentVariable($v)}
+    $u="$T\user";$env:USERPROFILE=$u;$env:LOCALAPPDATA="$u\AppData\Local";$env:APPDATA="$u\AppData\Roaming";$env:OneDrive="$u\OneDrive"
+    $w=@(New-Launcher 'user\AppData\Local\VODKA' 'vodka.exe')+@(New-Launcher 'user\OneDrive\Bureau\Mon VODKA' 'vodka.exe')+@(New-Launcher 'user\Stuff\Tequila' 'tequila.exe')+@(New-Launcher 'far\1\2\3\4\5\6\nothing special' 'vodka-continued.exe')
+    foreach($n in 'app.a','app.b','app.c'){[void](New-Item -ItemType Directory -Force "$env:APPDATA\$n")}
+    [IO.File]::WriteAllText("$env:APPDATA\app.a\launcher-config.json",(@{paths=@{larpExe="$($w[3])\vodka-continued.exe";gameDir="$T\nowhere"}}|ConvertTo-Json));[IO.File]::WriteAllText("$env:APPDATA\app.b\launcher-config.json",'{ damaged');[IO.File]::WriteAllText("$env:APPDATA\app.c\launcher-config.json",'{"paths":{"larpExe":"Z:\\gone\\vodka.exe"}}')
+    $r=Exe '-Action launchers';$f=@(Fields 'launcher'|ForEach-Object{$_[0]})
+    foreach($d in $w){Check "search: finds $($d.Substring($T.Length+1))" ($r -eq 0 -and @($f|Where-Object{$_ -eq $d}).Count -eq 1)}
+    $r=Exe "-Action launchers -Launcher $(Lit "$u\Stuff")";$f=@(Fields 'launcher');Check 'search: the folder above the launcher is enough' ($r -eq 0 -and $f.Count -eq 1 -and $f[0][0] -eq $w[2])
+    foreach($v in $keep.Keys){[Environment]::SetEnvironmentVariable($v,$keep[$v])}
   }
   if($Part -in 'all','content'){
   # recipe: a tiny fake levels.rpf with one block at 0x40; the recipe keeps 'stock ', adds 'NEW!' and copies the end

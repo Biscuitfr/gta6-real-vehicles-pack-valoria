@@ -44,19 +44,41 @@ function Resolve-Engine([string]$dir){
   if((Split-Path -Leaf $dir) -eq 'native' -and $u1 -and (Get-Kind $u1)){$dir=$u1}   # Tequila and Vodka Continued: the native engine is one folder below
   foreach($d in $dir,(Join-Path $dir 'bin'),(Join-Path $dir 'engine')){if(Test-Path -LiteralPath $d -PathType Container){$k=Get-Kind $d;if($k){return [pscustomobject]@{Dir=$d;Kind=$k}}}}
 }
-function Find-Launchers{
-  $roots=@("$env:USERPROFILE\Desktop","$env:USERPROFILE\Downloads","$env:USERPROFILE\Documents","$env:LOCALAPPDATA\Programs")
-  foreach($d in [IO.DriveInfo]::GetDrives()|Where-Object{$_.IsReady -and $_.DriveType -eq 'Fixed'}){$roots+=Get-ChildItem -LiteralPath $d.RootDirectory.FullName -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -match 'vodka|larp|shadder|tequil|suspect|gta|games|launcher'}|ForEach-Object FullName}
-  $d=Get-SuspectHome;if($d){[pscustomobject]@{Dir=$d;Kind=$SuspectKind}}
-  $seen=@{};$queue=New-Object Collections.Queue;foreach($r in $roots){$queue.Enqueue(@($r,0))}
+# Where launchers say they are: their own settings (VODKA, Vodka Continued and Tequila note their engine and the game), and the list of installed programs.
+function Get-Hints([string]$key){
+  foreach($r in $env:APPDATA,$env:LOCALAPPDATA){if($r){foreach($d in Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue){
+    $f=Join-Path $d.FullName 'launcher-config.json';if(!(Test-Path -LiteralPath $f -PathType Leaf)){continue}
+    try{$v=([IO.File]::ReadAllText($f)|ConvertFrom-Json).paths.$key;if($v -is [string] -and $v){$v}}catch{}}}}
+}
+function Get-Folders{
+  foreach($v in Get-Hints 'larpExe'){try{Split-Path -Parent $v}catch{}}
+  foreach($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'){
+    Get-ItemProperty $k -ErrorAction SilentlyContinue|Where-Object{$_.DisplayName -match $LauncherName -and $_.InstallLocation}|ForEach-Object{$_.InstallLocation.Trim().Trim('"').TrimEnd('\')}}
+}
+$LauncherName='vodka|larp|shadder|tequil|suspect';$Skip='^(cache|logs|shaders|node_modules|\.git|Backup|mods|Windows|ProgramData|\$.*|System Volume Information|WinSxS|steamapps|AppData)$|backup'
+# looks for engines below the given folders, nearest first; each comes with the depth it starts at, 4 being the last one
+function Find-Below($start,[int]$seconds){
+  $seen=@{};$queue=New-Object Collections.Queue;foreach($r in $start){$queue.Enqueue($r)}
   $clock=[Diagnostics.Stopwatch]::StartNew()
-  while($queue.Count -and $clock.Elapsed.TotalSeconds -lt 20){
+  while($queue.Count -and $clock.Elapsed.TotalSeconds -lt $seconds){
     $r,$depth=$queue.Dequeue();if($seen[$r]){continue};$seen[$r]=1
     if(Test-Suspect $r){[pscustomobject]@{Dir=$r;Kind=$SuspectKind};continue}
     if(Test-Native $r){[pscustomobject]@{Dir=$r;Kind=$NativeKind};$seen[(Join-Path $r 'bin')]=1}
     else{foreach($e in $Engines.Keys){if(Test-Path -LiteralPath (Join-Path $r $e) -PathType Leaf){[pscustomobject]@{Dir=$r;Kind=$Engines[$e]};break}}}
-    if($depth -lt 4){Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -notmatch '^(cache|logs|shaders|node_modules|\.git|Backup|mods)$|backup' -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)}|ForEach-Object{$queue.Enqueue(@($_.FullName,($depth+1)))}}
+    if($depth -lt 4){Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -notmatch $Skip -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint -and $_.FullName -notmatch 'OneDrive')}|ForEach-Object{$queue.Enqueue(@($_.FullName,($depth+1)))}}
   }
+}
+function Find-Launchers{
+  $d=Get-SuspectHome;if($d){[pscustomobject]@{Dir=$d;Kind=$SuspectKind}}
+  foreach($d in @(Get-Folders|Select-Object -Unique)){try{Resolve-Engine $d}catch{}}
+  $at=New-Object Collections.ArrayList
+  # the real Desktop and Documents can be in OneDrive
+  foreach($r in "$env:USERPROFILE\Desktop","$env:USERPROFILE\Downloads","$env:USERPROFILE\Documents","$env:LOCALAPPDATA\Programs",[Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('MyDocuments'),$env:OneDrive){if($r -and (Test-Path -LiteralPath $r -PathType Container)){[void]$at.Add(@($r,0))}}
+  foreach($r in $env:LOCALAPPDATA,$env:APPDATA){if($r){Get-ChildItem -LiteralPath $r -Directory -ErrorAction SilentlyContinue|Where-Object{$_.Name -match $LauncherName}|ForEach-Object{[void]$at.Add(@($_.FullName,2))}}}
+  $rest=@(,@($env:USERPROFILE,2))
+  foreach($d in [IO.DriveInfo]::GetDrives()|Where-Object{$_.IsReady -and $_.DriveType -ne 'Network' -and $_.DriveType -ne 'CDRom'}){foreach($f in Get-ChildItem -LiteralPath $d.RootDirectory.FullName -Directory -ErrorAction SilentlyContinue){
+    if($f.Name -match "$LauncherName|gta|games|jeux|launcher"){[void]$at.Add(@($f.FullName,0))}elseif($f.Name -notmatch "$Skip|^Users$" -and !($f.Attributes -band [IO.FileAttributes]::ReparsePoint)){$rest+=,@($f.FullName,2)}}}
+  Find-Below (@($at)+$rest) 20
 }
 # A pasted path: with or without quotes, %LOCALAPPDATA% allowed, a file means its folder. Hidden folders work too.
 function Resolve-Typed([string]$p){
@@ -77,7 +99,7 @@ function Select-Folder([string]$text='Choose your launcher folder (VODKA, LARP M
 $GameSize=76155065056
 function Find-Game([string[]]$near){
   # levels.rpf of build 1.0.2.1, by name and exact size
-  $queue=New-Object Collections.Queue;$seen=@{}
+  $queue=New-Object Collections.Queue;$seen=@{};foreach($d in Get-Hints 'gameDir'){$queue.Enqueue(@($d.TrimEnd('\'),5))}
   foreach($d in $near){$p=$d;for($i=0;$i -lt 3 -and $p;$i++){$p=Split-Path -Parent $p;if($p -and $p.Length -gt 3){$queue.Enqueue(@($p,3))}}}
   foreach($d in [IO.DriveInfo]::GetDrives()|Where-Object{$_.IsReady -and $_.DriveType -eq 'Fixed'}){$queue.Enqueue(@($d.RootDirectory.FullName,0))}
   $clock=[Diagnostics.Stopwatch]::StartNew()
@@ -241,8 +263,10 @@ function Uninstall-Cars([string]$dir){
 }
 try{
   if($Action -eq 'launchers'){
-    $found=@(if($Launcher){foreach($l in $Launcher){$e=Resolve-Engine (Resolve-Typed $l);if(!$e){throw "No supported launcher in: $l"};$e}}else{Find-Launchers|Sort-Object Dir -Unique})
-    foreach($e in $found){   # a damaged record must not hide the other launchers
+    # looked for: printed as they are found. Given: all of them or none
+    $told=@{};$found=if($Launcher){@(foreach($l in $Launcher){$t=Resolve-Typed $l;$e=if($t){Resolve-Engine $t};if(!$e -and $t){$e=@(Find-Below @(,@($t,1)) 10|Sort-Object Dir -Unique)};if(!$e){throw "No supported launcher in: $l"};$e})}
+    $(if($Launcher){$found}else{Find-Launchers})|ForEach-Object{
+      $e=$_;if($told[$e.Dir] -and !$Launcher){return};$told[$e.Dir]=1   # below: a damaged record must not hide the other launchers
       $names=@(try{foreach($d in Get-Installed $e.Dir){(Get-Record $d).files|Where-Object{$_}|ForEach-Object{$_.path.Split('\')[1]}}}catch{})|Sort-Object -Unique
       Write-Host ('@launcher|{0}|{1}|{2}' -f (ConvertTo-Field $e.Dir),(ConvertTo-Field $e.Kind),(ConvertTo-Field ($names -join ',')))
     }
