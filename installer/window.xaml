@@ -65,7 +65,7 @@
           <TextBlock x:Name="List" Foreground="{StaticResource Text3}" FontSize="13" TextWrapping="Wrap" Margin="2,8,0,0" Height="53" TextTrimming="CharacterEllipsis"/>
           <DockPanel x:Name="GameRow" Margin="0,6,0,0" Height="28"><Button x:Name="GameBtn" Style="{StaticResource Link}" DockPanel.Dock="Right"/><TextBlock x:Name="GameT" FontSize="14" Foreground="{StaticResource Text2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,14,0"/></DockPanel>
           <Button x:Name="Go" Style="{StaticResource Primary}" Height="62" Margin="0,10,0,0"/>
-          <TextBlock x:Name="Foot" Foreground="{StaticResource Text3}" FontSize="12.5" TextAlignment="Center" Margin="0,10,0,0"/>
+          <TextBlock x:Name="Foot" Foreground="{StaticResource Text3}" FontSize="12.5" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="68" Margin="0,10,0,0"/>
         </StackPanel>
         <Grid><ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="Cards" Margin="0,0,0,-8"/></ScrollViewer>
           <TextBlock x:Name="Empty" Foreground="{StaticResource Text2}" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center" Margin="20,0"/></Grid>

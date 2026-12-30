@@ -40,13 +40,14 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <psapi.h>
+#include <locale.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 
-#define CARPACKS_VERSION "1.2.0"
+#define CARPACKS_VERSION "1.2.1"
 
 /* ---- VODKA's DirectStorage emulation (crates/larp-hle/src/modules/dstorage.rs) ---- */
 
@@ -137,6 +138,7 @@ typedef struct Entry {
     int raw;                /* stored as it is: the stored form is the replacement itself */
     void *volatile packed;  /* the stored form, loaded on first use, kept */
     volatile LONG packed_failed;
+    uint32_t order;         /* as loaded: of two packs with the same block the first one counts */
 } Entry;
 
 static Entry *g_entries;
@@ -168,6 +170,7 @@ static int packed_path(const Entry *e, wchar_t *out) {
     return 1;
 }
 
+/* 1: an entry; 0: nothing in this line; -1: a line that makes no sense, or a path that is too long. */
 static int add_line(char *line, const wchar_t *dir) {
     char *parts[4];
     char *ctx = NULL, *p, *rest = line;
@@ -180,7 +183,7 @@ static int add_line(char *line, const wchar_t *dir) {
     for (i = 0; i < 4; i++) {
         p = strchr(rest, '\t');
         if (i < 3) {
-            if (!p) return 0;
+            if (!p) return -1;
             *p = 0;
         }
         parts[i] = trim(rest);
@@ -188,20 +191,20 @@ static int add_line(char *line, const wchar_t *dir) {
     }
     (void)ctx;
     memset(&e, 0, sizeof e);
-    if (!*parts[0] || strlen(parts[0]) >= sizeof e.suffix) return 0;
+    if (!*parts[0] || strlen(parts[0]) >= sizeof e.suffix) return -1;
     strcpy_s(e.suffix, sizeof e.suffix, parts[0]);
     lower_slashes(e.suffix);
     p = parts[1];
     if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) p += 2;
     e.offset = _strtoui64(p, &rest, 16);
-    if (rest == p || *rest) return 0;
+    if (rest == p || *rest) return -1;
     e.size = (uint32_t)strtoul(parts[2], &rest, 10);
-    if (rest == parts[2] || *rest || !e.size) return 0;
-    if (!MultiByteToWideChar(CP_UTF8, 0, parts[3], -1, wfile, MAX_PATH)) return 0;
+    if (rest == parts[2] || *rest || !e.size) return -1;
+    if (!MultiByteToWideChar(CP_UTF8, 0, parts[3], -1, wfile, MAX_PATH)) return -1;
     if ((wfile[0] && wfile[1] == L':') || (wfile[0] == L'\\' && wfile[1] == L'\\'))
         wcscpy_s(e.path, MAX_PATH, wfile);
     else if (swprintf_s(e.path, MAX_PATH, L"%s\\%s", dir, wfile) < 0)
-        return 0;
+        return -1;
     e.raw = strcmp(e.suffix, "audio.rpf") == 0;
     if (e.raw) e.stored = e.size;
     else {
@@ -213,10 +216,11 @@ static int add_line(char *line, const wchar_t *dir) {
     if (g_count == g_cap) {
         size_t cap = g_cap ? g_cap * 2 : 256;
         Entry *grown = (Entry *)realloc(g_entries, cap * sizeof(Entry));
-        if (!grown) return 0;
+        if (!grown) return -1;
         g_entries = grown;
         g_cap = cap;
     }
+    e.order = (uint32_t)g_count;
     g_entries[g_count++] = e;
     return 1;
 }
@@ -224,7 +228,22 @@ static int add_line(char *line, const wchar_t *dir) {
 static int by_offset(const void *a, const void *b) {
     const Entry *x = (const Entry *)a, *y = (const Entry *)b;
     if (x->offset != y->offset) return x->offset < y->offset ? -1 : 1;
-    return x->size < y->size ? -1 : x->size > y->size;
+    if (x->size != y->size) return x->size < y->size ? -1 : 1;
+    return x->order < y->order ? -1 : x->order > y->order;
+}
+
+/* A block that several packs have: only the first pack's stays, so that every
+ * engine shows the same one, and never one car made of two packs' blocks. */
+static void drop_doubles(void) {
+    size_t i, k, kept = 0;
+    for (i = 0; i < g_count; i++) {
+        for (k = kept; k > 0 && g_entries[k - 1].offset == g_entries[i].offset && g_entries[k - 1].size == g_entries[i].size; k--)
+            if (strcmp(g_entries[k - 1].suffix, g_entries[i].suffix) == 0) break;
+        if (k > 0 && g_entries[k - 1].offset == g_entries[i].offset && g_entries[k - 1].size == g_entries[i].size) continue;
+        g_entries[kept++] = g_entries[i];
+    }
+    if (kept != g_count) say("%u of these reads are also in a pack listed before, which is the one used", (unsigned)(g_count - kept));
+    g_count = kept;
 }
 
 /* Loads every pack of `cars`, except those `other` (loaded before) also has. */
@@ -239,7 +258,7 @@ static int load_folder(const wchar_t *cars, const wchar_t *other) {
         FILE *f;
         char line[2048];
         size_t before = g_count, k;
-        unsigned bare = 0;
+        unsigned bare = 0, bad = 0, first = 1;
         if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
         if (fd.cFileName[0] == L'.' || fd.cFileName[0] == L'_' || fd.cFileName[0] == L'-') continue;
         if (other) {
@@ -248,11 +267,23 @@ static int load_folder(const wchar_t *cars, const wchar_t *other) {
         }
         swprintf_s(dir, MAX_PATH, L"%s\\%s", cars, fd.cFileName);
         swprintf_s(manifest, MAX_PATH, L"%s\\patches.txt", dir);
-        if (_wfopen_s(&f, manifest, L"rb") != 0 || !f) continue;
-        while (fgets(line, sizeof line, f)) add_line(line, dir);
+        if (_wfopen_s(&f, manifest, L"rb") != 0 || !f) {
+            say("folder %ls: no patches.txt in it that can be read; skipped", fd.cFileName);
+            continue;
+        }
+        for (; fgets(line, sizeof line, f); first = 0) {
+            char *text = line;
+            if (first && memcmp(line, "\xEF\xBB\xBF", 3) == 0) text += 3; /* a byte order mark */
+            if (first && (memcmp(line, "\xFF\xFE", 2) == 0 || memcmp(line, "\xFE\xFF", 2) == 0)) {
+                say("pack %ls: its patches.txt is saved as UTF-16, it has to be UTF-8; skipped", fd.cFileName);
+                break;
+            }
+            bad += add_line(text, dir) < 0;
+        }
         fclose(f);
         for (k = before; k < g_count; k++) bare += !g_entries[k].stored;
-        say("pack %ls: %u reads replaced", fd.cFileName, (unsigned)(g_count - before));
+        say("pack %ls: %u reads listed", fd.cFileName, (unsigned)(g_count - before));
+        if (bad) say("  %u lines of its patches.txt were not understood, or have a path that is too long", bad);
         if (bare && g_native) say("  %u of them have no .z file, which this native engine needs: install this pack again with the Valoria installer", bare);
     } while (FindNextFileW(find, &fd));
     FindClose(find);
@@ -279,7 +310,11 @@ static void load_manifests(void) {
     found = load_folder(mine, NULL);
     if (!same) found |= load_folder(exe, found ? mine : NULL);
     if (!found) say("no cars folder beside the exe or the mods folder (%ls); nothing to do", mine);
-    if (g_count) qsort(g_entries, g_count, sizeof(Entry), by_offset);
+    else if (!g_count) say("no car pack in the cars folder (%ls); nothing to do", mine);
+    if (g_count) {
+        qsort(g_entries, g_count, sizeof(Entry), by_offset);
+        drop_doubles();
+    }
 }
 
 /* First entry with this offset, or NULL. */
@@ -301,14 +336,6 @@ static int ends_with(const char *s, const char *suffix) {
 /* ---- which archive a file object reads ---- */
 
 static volatile LONG g_handle_at = -1; /* offset of the handle in VODKA's file object */
-static SRWLOCK g_names_lock = SRWLOCK_INIT;
-typedef struct Name {
-    const void *object;
-    HANDLE handle;
-    char name[MAX_PATH * 3];
-} Name;
-static Name g_names[256];
-static size_t g_name_count;
 
 static int handle_name(HANDLE h, char *out, size_t cap) {
     wchar_t wide[MAX_PATH * 2];
@@ -316,7 +343,17 @@ static int handle_name(HANDLE h, char *out, size_t cap) {
     if (!h || ((uintptr_t)h & 3) || (uintptr_t)h > 0x10000000) return 0;
     if (GetFileType(h) != FILE_TYPE_DISK) return 0;
     n = GetFinalPathNameByHandleW(h, wide, MAX_PATH * 2, FILE_NAME_NORMALIZED);
-    if (!n || n >= MAX_PATH * 2) return 0;
+    if (!n) { /* a drive Windows' mount manager does not know (some RAM and network drives): the path without the drive */
+        union {
+            FILE_NAME_INFO info;
+            wchar_t room[MAX_PATH * 2];
+        } u;
+        if (!GetFileInformationByHandleEx(h, FileNameInfo, &u, sizeof u)) return 0;
+        n = u.info.FileNameLength / sizeof(wchar_t);
+        memcpy(wide, u.info.FileName, n * sizeof(wchar_t));
+        wide[n] = 0;
+    }
+    if (n >= MAX_PATH * 2) return 0;
     if (!WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, (int)cap, NULL, NULL)) return 0;
     lower_slashes(out);
     return 1;
@@ -332,44 +369,25 @@ static HANDLE handle_at(const void *object, LONG at) {
     return h;
 }
 
-/* The file object's archive name (lower case) if it ends with `suffix`. */
-static const char *archive_of(const void *object, const char *suffix) {
+/* Whether the file object's archive has a name that ends with `suffix`. (Asked anew
+ * for every listed read: an object's address and handle may have been another file's.) */
+static int archive_is(const void *object, const char *suffix) {
     LONG at = g_handle_at;
-    HANDLE h;
-    size_t i;
     char name[MAX_PATH * 3];
     if (at < 0) {
         /* Not known yet: find the handle that names an archive a manifest lists. */
         LONG o;
         for (o = FILE_SCAN_FROM; o < FILE_SCAN_TO; o += 8) {
-            h = handle_at(object, o);
-            if (handle_name(h, name, sizeof name) && ends_with(name, suffix)) {
+            if (handle_name(handle_at(object, o), name, sizeof name) && ends_with(name, suffix)) {
                 InterlockedCompareExchange(&g_handle_at, o, -1);
                 say("file objects: handle found at +0x%lx (%s)", o, name);
                 break;
             }
         }
         at = g_handle_at;
-        if (at < 0) return NULL;
+        if (at < 0) return 0;
     }
-    h = handle_at(object, at);
-    AcquireSRWLockShared(&g_names_lock);
-    for (i = 0; i < g_name_count; i++) {
-        if (g_names[i].object == object && g_names[i].handle == h) {
-            const char *n = g_names[i].name;
-            ReleaseSRWLockShared(&g_names_lock);
-            return ends_with(n, suffix) ? n : NULL;
-        }
-    }
-    ReleaseSRWLockShared(&g_names_lock);
-    if (!handle_name(h, name, sizeof name)) return NULL;
-    AcquireSRWLockExclusive(&g_names_lock);
-    i = g_name_count < 256 ? g_name_count++ : (size_t)(((uintptr_t)object >> 4) & 255);
-    g_names[i].object = object;
-    g_names[i].handle = h;
-    strcpy_s(g_names[i].name, sizeof g_names[i].name, name);
-    ReleaseSRWLockExclusive(&g_names_lock);
-    return ends_with(g_names[i].name, suffix) ? g_names[i].name : NULL;
+    return handle_name(handle_at(object, at), name, sizeof name) && ends_with(name, suffix);
 }
 
 /* LARP More Better 0.9+: the listed archives' sizes, from the game folder the
@@ -436,9 +454,13 @@ static void *load(const wchar_t *path, uint32_t size, void *volatile *kept, vola
     DWORD got = 0;
     if (bytes) return bytes;
     if (*failed) return NULL;
-    f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) {
-        if (!InterlockedExchange(failed, 1)) say("cannot open %ls; the archive's bytes are read", path);
+        static volatile LONG held;
+        DWORD error = GetLastError();
+        if (error == ERROR_SHARING_VIOLATION) { /* an antivirus has it for a moment: not given up */
+            if (InterlockedIncrement(&held) <= 5) say("%ls is held by another program just now; the archive's bytes are read this time", path);
+        } else if (!InterlockedExchange(failed, 1)) say("cannot open %ls (error %lu); the archive's bytes are read", path, error);
         return NULL;
     }
     if (!GetFileSizeEx(f, &len) || len.QuadPart != size) {
@@ -476,20 +498,21 @@ static void *stored_of(Entry *e) {
 
 static EnqueueFn g_enqueue;
 static volatile LONG g_replaced;
+static volatile LONG g_seen, g_listed; /* for the log: file reads that came by, and those at a listed place */
 
 static void __stdcall enqueue_hook(void *queue, const Request *r) {
     if (r && r->source && (r->options & ~(OPT_ZLIB | OPT_BCPACK)) == 0) {
         uint32_t size = (r->options & (OPT_ZLIB | OPT_BCPACK)) ? r->destination_size : r->source_size;
         Entry *e = size && size <= r->destination_size ? find_offset(r->offset) : NULL;
+        InterlockedIncrement(&g_seen);
         for (; e && e < g_entries + g_count && e->offset == r->offset; e++) {
-            const char *archive;
             void *bytes;
             Request m;
             LONG n;
             if (e->size != size) continue;
+            InterlockedIncrement(&g_listed);
             /* the size is only set for engines whose objects carry it */
-            archive = e->archive_size && holds_size(r->source, e->archive_size) ? e->suffix : archive_of(r->source, e->suffix);
-            if (!archive) {
+            if (!(e->archive_size && holds_size(r->source, e->archive_size)) && !archive_is(r->source, e->suffix)) {
                 static volatile LONG told;
                 if (InterlockedIncrement(&told) <= 5)
                     say("a listed read (0x%llx, %u bytes) came from a file that is not %s, or that could not be identified", r->offset, size, e->suffix);
@@ -527,6 +550,7 @@ typedef LONG(NTAPI *NtReadFileFn)(HANDLE, HANDLE, void *, void *, IoStatus *, vo
 #define NT_PENDING 0x103L
 
 static ReadFileFn g_read_file;
+static void *g_base_read_file; /* the same function for a module that imports it from its API set */
 static NtReadFileFn g_nt_read_file;
 static volatile LONG g_overlaid;
 
@@ -593,6 +617,7 @@ static BOOL WINAPI read_file_hook(HANDLE file, LPVOID out, DWORD len, LPDWORD go
     if (ov) at = ((uint64_t)ov->OffsetHigh << 32) | ov->Offset, known = 1;
     ok = g_read_file(file, out, len, got, ov);
     if (len < 8 || !out) return ok;
+    if (g_native) InterlockedIncrement(&g_seen);
     error = GetLastError();
     if (ok) {
         n = got ? *got : ov ? (DWORD)ov->InternalHigh : len;
@@ -615,6 +640,7 @@ static LONG NTAPI nt_read_file_hook(HANDLE file, HANDLE event, void *apc, void *
     if (offset && offset->QuadPart >= 0) at = (uint64_t)offset->QuadPart, known = 1;
     status = g_nt_read_file(file, event, apc, context, io, out, len, offset, key);
     if (len < 8 || !out || !io) return status;
+    if (g_native) InterlockedIncrement(&g_seen);
     if (status == 0) {
         DWORD error = GetLastError();
         n = io->information;
@@ -652,39 +678,51 @@ static int hook_reads_of(HMODULE module) {
             const char *name;
             if ((names[i].u1.Ordinal & IMAGE_ORDINAL_FLAG64) || names[i].u1.AddressOfData >= size) continue;
             name = (const char *)((IMAGE_IMPORT_BY_NAME *)(base + names[i].u1.AddressOfData))->Name;
-            if (strcmp(name, "ReadFile") == 0 && slots[i] == (void *)g_read_file) hooked += patch_slot(&slots[i], (void *)read_file_hook);
+            if (strcmp(name, "ReadFile") == 0 && (slots[i] == (void *)g_read_file || (slots[i] && slots[i] == g_base_read_file))) hooked += patch_slot(&slots[i], (void *)read_file_hook);
             else if (strcmp(name, "NtReadFile") == 0 && slots[i] == (void *)g_nt_read_file) hooked += patch_slot(&slots[i], (void *)nt_read_file_hook);
         }
     }
     return hooked;
 }
 
-/* The engine's own modules: the exe and the DLLs beside it. */
-static void hook_reads(void) {
+/* A native engine's library, by name: Tequila Native shows its exe under the
+ * launcher's path while mods load, so the library is not "beside the exe" then. */
+static int is_engine_library(const wchar_t *path) {
+    const wchar_t *name = wcsrchr(path, L'\\');
+    size_t n = wcslen(name = name ? name + 1 : path);
+    return _wcsicmp(name, L"hustler_game.dll") == 0 || (n > 11 && _wcsicmp(name + n - 11, L"_native.dll") == 0);
+}
+
+/* The engine's own modules: the exe, the DLLs beside it and its library. Returns how many imports are ours now. */
+static int hook_reads(void) {
     HMODULE mods[1024], exe = GetModuleHandleW(NULL);
     DWORD needed = 0, i;
     wchar_t dir[MAX_PATH], path[MAX_PATH];
     wchar_t *slash;
     size_t n;
+    int all = 0;
+    g_base_read_file = (void *)GetProcAddress(GetModuleHandleW(L"kernelbase.dll"), "ReadFile");
     g_read_file = (ReadFileFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "ReadFile");
     g_nt_read_file = (NtReadFileFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtReadFile");
-    if (!g_read_file || !g_nt_read_file || !EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &needed)) return;
+    if (!g_read_file || !g_nt_read_file || !EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &needed)) return 0;
     GetModuleFileNameW(NULL, dir, MAX_PATH);
     slash = wcsrchr(dir, L'\\');
-    if (!slash) return;
+    if (!slash) return 0;
     slash[1] = 0;
     n = wcslen(dir);
     for (i = 0; i < needed / sizeof(HMODULE) && i < 1024; i++) {
         int hooked = 0;
         if (mods[i] == g_self || !GetModuleFileNameW(mods[i], path, MAX_PATH)) continue;
-        if (mods[i] != exe && (_wcsnicmp(path, dir, n) != 0 || wcschr(path + n, L'\\'))) continue;
+        if (mods[i] != exe && !is_engine_library(path) && (_wcsnicmp(path, dir, n) != 0 || wcschr(path + n, L'\\'))) continue;
         __try {
             hooked = hook_reads_of(mods[i]);
         } __except (EXCEPTION_EXECUTE_HANDLER) {
             hooked = 0;
         }
-        if (hooked) say("archive reads of %ls: %d imports hooked", path + n, hooked);
+        if (hooked) say("archive reads of %ls: %d imports hooked", wcsrchr(path, L'\\') + 1, hooked);
+        all += hooked;
     }
+    return all;
 }
 
 /* Tequila Native, Vodka Continued Native and engines named like them. */
@@ -768,9 +806,54 @@ static int is_code_outside(const uint8_t *at, const uint8_t *lo, const uint8_t *
 static int patch_slot(void **slot, void *value) {
     DWORD old;
     if (!VirtualProtect(slot, sizeof(void *), PAGE_READWRITE, &old)) return 0;
-    InterlockedExchangePointer(slot, value);
+    __try {
+        InterlockedExchangePointer(slot, value);
+    } __except (EXCEPTION_EXECUTE_HANDLER) { /* another mod made the page read-only again in between */
+        return 0;
+    }
     VirtualProtect(slot, sizeof(void *), old, &old);
     return 1;
+}
+
+/* ---- afterwards ---- */
+
+static const wchar_t *owner_of(void *code, wchar_t *path) {
+    HMODULE module;
+    wchar_t *name;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)code, &module) ||
+        !GetModuleFileNameW(module, path, MAX_PATH))
+        return L"unknown";
+    name = wcsrchr(path, L'\\');
+    return name ? name + 1 : path;
+}
+
+/* Keeps our place in the queue method table (`slot`; NULL in a native engine), and
+ * says now and then how it goes. VISE's hook, when it was there before ours, comes
+ * back over it each time the game makes a queue: what is there then is what we pass
+ * on to, so ours goes over it again. A hook that was put over ours later calls on to
+ * us and is left alone. */
+static void watch(void *volatile *slot) {
+    static const DWORD MINUTES[] = {2, 10, 30};
+    ULONGLONG began = GetTickCount64();
+    unsigned lost = 0, told = 0;
+    wchar_t path[MAX_PATH];
+    while (slot || told < 3) {
+        Sleep(slot ? 20 : 1000);
+        if (slot && *slot == (void *)g_enqueue && patch_slot((void **)slot, (void *)enqueue_hook) && ++lost <= 3)
+            say("another mod (%ls) took our place in the queue method table; taken back", owner_of((void *)g_enqueue, path));
+        if (told == 3 || GetTickCount64() - began < MINUTES[told] * 60000ull) continue;
+        say("after %lu minutes: %ld reads of files seen, %ld blocks replaced", MINUTES[told++], g_seen, g_replaced + g_overlaid);
+        if (g_replaced + g_overlaid) continue;
+        if (slot && *slot != (void *)enqueue_hook) say("  EnqueueRequest now leads to %ls", owner_of(*slot, path));
+        if (!g_seen) say("  the game's reads do not come through here: another mod or this launcher reads in another way");
+        else if (!g_listed && !g_native) say("  none was at a place the packs list: none of these cars has been near, or this is another build of the game");
+    }
+}
+
+static DWORD WINAPI watch_native(LPVOID unused) {
+    (void)unused;
+    watch(NULL);
+    return 0;
 }
 
 static DWORD WINAPI install(void);
@@ -816,11 +899,12 @@ static DWORD WINAPI install(void) {
     void ***table;
     QueueDesc desc;
     int i;
-    for (i = 0; i < 6000 && !image && !hal; i++) {
+    for (i = 0; i < 9000 && !image && !hal; i++) { /* a minute, then half an hour more slowly */
         image = find_game_image();
         if (!image) hal = GetModuleHandleW(L"larp_hal.dll");
         if (!image && !hal) hal = GetModuleHandleW(L"native_vi_hal.dll");
-        if (!image && !hal) Sleep(10);
+        if (!image && !hal) Sleep(i < 6000 ? 10 : 600);
+        if (i == 6000) say("the game (larp-image-*.dll or larp_hal.dll) is not there yet; still waiting");
     }
     if (!image && !hal) {
         say("the game (larp-image-*.dll or larp_hal.dll) never appeared; this launcher is not supported yet");
@@ -853,6 +937,7 @@ static DWORD WINAPI install(void) {
     }
     ((QueueFn)table[QUEUE_SLOT_CLOSE])(queue);
     ((QueueFn)table[QUEUE_SLOT_RELEASE])(queue);
+    if (g_enqueue) watch((void *volatile *)&table[QUEUE_SLOT_ENQUEUE]);
     return 0;
 }
 
@@ -884,26 +969,38 @@ static GetFactoryFn hosted_factory(HMODULE image) {
     return get_factory;
 }
 
+/* A path that does not fit makes the *_s functions fail, not end the game. */
+static void on_bad_argument(const wchar_t *a, const wchar_t *b, const wchar_t *c, unsigned d, uintptr_t e) { (void)a; (void)b; (void)c; (void)d; (void)e; }
+
 BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) {
         wchar_t *slash;
+        wchar_t exe[MAX_PATH];
+        DWORD n = MAX_PATH;
+        SYSTEMTIME now;
         HANDLE t;
         g_self = self;
+        _set_invalid_parameter_handler(on_bad_argument); /* only this DLL's: it has a C library of its own */
+        setlocale(LC_CTYPE, ".UTF8"); /* so that the log has every letter of a path */
         DisableThreadLibraryCalls(self);
         InitializeCriticalSection(&g_log_lock);
         GetModuleFileNameW(self, g_log_path, MAX_PATH);
         slash = wcsrchr(g_log_path, L'.');
         if (slash) wcscpy_s(slash, MAX_PATH - (slash - g_log_path), L".log");
         DeleteFileW(g_log_path);
-        say("VODKA-CarPacks " CARPACKS_VERSION);
+        GetLocalTime(&now);
         g_native = is_native_engine();
+        if (!QueryFullProcessImageNameW(GetCurrentProcess(), 0, exe, &n)) wcscpy_s(exe, MAX_PATH, L"?");
+        say("VODKA-CarPacks " CARPACKS_VERSION ", %04d-%02d-%02d, in %ls%s", now.wYear, now.wMonth, now.wDay, exe, g_native ? " (native engine)" : "");
         if (g_native) { /* now, before the engine's first read */
             load_manifests();
             if (g_count) {
                 say("engine: native, it reads the archives itself");
-                hook_reads();
-                say("car packs are on, %u reads listed", (unsigned)g_count);
+                if (hook_reads()) say("car packs are on, %u reads listed", (unsigned)g_count);
+                else say("none of the engine's file reads could be hooked, another mod may have them; car packs are off");
+                t = CreateThread(NULL, 0, watch_native, NULL, 0, NULL);
+                if (t) CloseHandle(t);
             }
             return TRUE;
         }

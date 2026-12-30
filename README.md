@@ -56,7 +56,13 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 
 ## 🆕 What's New in 2.3.2?
 
+- 🚗 **Original cars still showing on Tequila Native?** Our loader missed the file that reads the cars there. This is fixed on our test engine; an in-game check is still pending.
+- 🧩 **Works next to VISE.** When VISE changes textures, it could remove our loader without a word. The loader now takes its place back.
 - 🚀 **Jaxe is supported by the installer.** It finds `bin\jaxe.exe` by itself: no need to add a `vodka.exe`. A player reports that the pack works on it. Keep **Mods (mods folder)** turned **On** in Jaxe.
+- 🔎 **Launchers are found better:** SHADDER 12, SHADDER Native, and Suspect with its data in another folder. Tequila, Jaxe and LARP More Better are no longer listed twice.
+- 🔧 **An interrupted install repairs itself.** Run the installer again: nothing to delete by hand.
+- 💬 **Clearer messages,** for example when another mod changed `levels.rpf`, or when mods are switched off in Tequila.
+- 📝 **A more useful log:** `mods\VODKA-CarPacks.log` says how many reads were seen and replaced.
 
 The cars and sounds are the same as in 2.3.0.
 
@@ -203,7 +209,8 @@ Before installing Valoria Real Vehicles, make sure you meet the following requir
 | Suspect Classic | 🟡 Installer supported — in-game testing pending |
 | Suspect Native | 🟠 Not confirmed: choose Suspect's Classic engine |
 | Jaxe | 🟢 Reported working by a player |
-| SHADDER 11.5 | 🟡 Installer supported — in-game testing pending |
+| SHADDER 11.5 and 12 | 🟡 Installer supported — in-game testing pending |
+| SHADDER Native | 🟠 Installer supported — not confirmed |
 | Other VODKA-based launchers | 🟠 Detected or manually selected — untested |
 | Other GTA VI builds | 🔴 Unsupported |
 
@@ -286,7 +293,7 @@ Launcher/
     └── VODKA-CarPacks.dll
 ```
 
-With Suspect, both folders are in `%LOCALAPPDATA%\Suspect`, so they stay when its engine is updated.
+With Suspect, both folders are in its data folder (`%LOCALAPPDATA%\Suspect`, or the one you chose on its first page), so they stay when its engine is updated.
 
 ### 🔐 Installation Safeguards
 

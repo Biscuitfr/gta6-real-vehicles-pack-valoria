@@ -22,17 +22,21 @@ public static class ValoriaRecipe{
     using(var g=new FileStream(game,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)){
       var z=new byte[(int)Math.Min(mine.Length+mine.Length/100+4096L,g.Length-at)];g.Position=at;int k=0,m;while(k<z.Length&&(m=g.Read(z,k,z.Length-k))>0)k+=m;
       own=new byte[mine.Length];k=0;using(var d=new DeflateStream(new MemoryStream(z,2,z.Length-2),CompressionMode.Decompress))while(k<own.Length&&(m=d.Read(own,k,own.Length-k))>0)k+=m;
-      if(k!=own.Length)throw new InvalidDataException(Wrong);
+      if(k!=own.Length)throw new InvalidDataException(Wrong(game));
     }
     var o=new byte[own.Length];
     for(int i=0;i<o.Length;i++){if(mine[i]!=own[i]&&other[i]!=own[i]&&mine[i]!=other[i])return null;o[i]=mine[i]!=own[i]?mine[i]:other[i];}
     return o;
   }
-  const string Wrong="this game file is not the unmodified GTA VI 1.0.2.1 file. Another build, or a mod that edited it. Nothing was changed.";
+  static string Wrong(string game){return "this game file is not the unmodified GTA VI 1.0.2.1 file: "+game+". Another car mod wrote into it, or it is another build. Put the original file back (uninstall that mod, or use your own untouched copy), then try again. Nothing was changed.";}
+  const string Cut="this download is incomplete. Extract the whole ZIP again. Nothing was changed.";
   // writes outDir\car\*.bin and *.z and outDir\patches.txt, returns the number of blocks
   public static int Build(string recipe,string game,string outDir,string name){
+    try{return Make(recipe,game,outDir,name);}catch(EndOfStreamException){throw new InvalidDataException(Cut);}
+  }
+  static int Make(string recipe,string game,string outDir,string name){
     using(var f=File.OpenRead(recipe)){
-      var head=new byte[4];if(f.Read(head,0,4)!=4||Encoding.ASCII.GetString(head)!="VRV1")throw new InvalidDataException("Unknown recipe format.");
+      var head=new byte[4];if(f.Read(head,0,4)!=4)throw new InvalidDataException(Cut);if(Encoding.ASCII.GetString(head)!="VRV1")throw new InvalidDataException("Unknown recipe format.");
       using(var r=new BinaryReader(new BufferedStream(new DeflateStream(f,CompressionMode.Decompress),65536))){
         string arc=r.ReadString();if(arc!="levels.rpf"&&arc!="audio.rpf")throw new InvalidDataException("Unknown archive.");
         bool raw=arc=="audio.rpf";string sub=raw?"sound":"car";   // sound banks are stored as they are, car blocks are zlib streams
@@ -43,10 +47,10 @@ public static class ValoriaRecipe{
         var src=new byte[total];long p=0;
         using(var g=new FileStream(game,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)){
           foreach(var b in T){
-            if(b.At+b.Stored>g.Length)throw new InvalidDataException(Wrong);
+            if(b.At+b.Stored>g.Length)throw new InvalidDataException(Wrong(game));
             var z=new byte[b.Stored];g.Position=b.At;int k=0,m;while(k<z.Length&&(m=g.Read(z,k,z.Length-k))>0)k+=m;byte[] o;
-            try{if(k!=z.Length)throw new InvalidDataException();o=raw?z:Inflate(z,b.Size);}catch(InvalidDataException){throw new InvalidDataException(Wrong);}
-            if(!Same(Sha(o,0,o.Length),b.Before))throw new InvalidDataException(Wrong);
+            try{if(k!=z.Length)throw new InvalidDataException();o=raw?z:Inflate(z,b.Size);}catch(InvalidDataException){throw new InvalidDataException(Wrong(game));}
+            if(!Same(Sha(o,0,o.Length),b.Before))throw new InvalidDataException(Wrong(game));
             Buffer.BlockCopy(o,0,src,(int)p,o.Length);p+=o.Length;
           }
         }
