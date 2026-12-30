@@ -9,7 +9,7 @@ $Root=Split-Path -Parent $PSScriptRoot
 if(!$Cars){$Cars=Join-Path $Root 'cars'};if(!$Sounds){$Sounds=Join-Path $Root 'sounds'}
 $Dll=Join-Path $Root 'loader\VODKA-CarPacks.dll'
 $DllName='VODKA-CarPacks.dll';$RecordName='valoria-cars.json'
-$Engines=[ordered]@{'vodka-continued.exe'='Vodka Continued';'vodka.exe'='VODKA';'tequila.exe'='Tequila';'suspect-classic.exe'='Suspect Classic';'larp.exe'='LARP / LARP More Better';'shadder-v11-engine.exe'='SHADDER'}
+$Engines=[ordered]@{'jaxe.exe'='Jaxe';'vodka-continued.exe'='Vodka Continued';'vodka.exe'='VODKA';'tequila.exe'='Tequila';'suspect-classic.exe'='Suspect Classic';'larp.exe'='LARP / LARP More Better';'shadder-v11-engine.exe'='SHADDER'}
 $OldLoaders='2CACD2DB672AB26AC11065D13E317610D85F24FD704A472C5818AB1D83728794','B8BBD11982D3353717CF0BF4552CDDEA6D9AEC82B1F07770D7D90D7D8A18128A'   # our 1.0.0 and 1.1.1: replaced by the one in this download
 # Two cars can keep their lamps in one block of the game. A pack made before the other one existed holds only its own: that block is replaced by the common one.
 $OldBlocks='B08786A785E0D8A455F531B82FA27B3A744A75F6E40E1FAF507F5C08E8E711F6','D5C4858FFE9858848922830DF813476896DDA65138A30150D26B5D17783A044E'   # v2.1.0: Porsche 911 GT3 RS, Ferrari Testarossa
@@ -55,7 +55,7 @@ function Get-Folders{
   foreach($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'){
     Get-ItemProperty $k -ErrorAction SilentlyContinue|Where-Object{$_.DisplayName -match $LauncherName -and $_.InstallLocation}|ForEach-Object{$_.InstallLocation.Trim().Trim('"').TrimEnd('\')}}
 }
-$LauncherName='vodka|larp|shadder|tequil|suspect';$Skip='^(cache|logs|shaders|node_modules|\.git|Backup|mods|Windows|ProgramData|\$.*|System Volume Information|WinSxS|steamapps|AppData)$|backup'
+$LauncherName='vodka|larp|shadder|tequil|suspect|jaxe';$Skip='^(cache|logs|shaders|node_modules|\.git|Backup|mods|Windows|ProgramData|\$.*|System Volume Information|WinSxS|steamapps|AppData)$|backup'
 # looks for engines below the given folders, nearest first; each comes with the depth it starts at, 4 being the last one
 function Find-Below($start,[int]$seconds){
   $seen=@{};$queue=New-Object Collections.Queue;foreach($r in $start){$queue.Enqueue($r)}

@@ -47,12 +47,18 @@ Every vehicle is individually rebuilt around an original GTA VI vehicle, allowin
 | 🦴 Native skeletons | Preserves original GTA VI vehicle skeletons. |
 | 🚪 Functional components | Native doors, hood, trunk, lights and paint systems. |
 | 🎨 Customization | Preserves most original tuning systems. |
-| 📦 Unified installer | Designed for LARP More Better, VODKA, Vodka Continued, Tequila, Suspect and SHADDER. |
+| 📦 Unified installer | Designed for LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, Jaxe and SHADDER. |
 | 🛡️ Non-destructive installation | Original game archives remain untouched. |
 | 🧩 Modular architecture | Each vehicle has its own dedicated folder. |
 | 💻 Local generation | Vehicles are generated directly on your computer. |
 | 🔒 Responsible distribution | No original GTA VI game files included. |
 | 🗑️ Easy uninstallation | Removes the files added by the installer. |
+
+## 🆕 What's New in 2.3.2?
+
+- 🚀 **Jaxe is supported by the installer.** It finds `bin\jaxe.exe` by itself: no need to add a `vodka.exe`. A player reports that the pack works on it. Keep **Mods (mods folder)** turned **On** in Jaxe.
+
+The cars and sounds are the same as in 2.3.0.
 
 ## 🆕 What's New in 2.3.1?
 
@@ -183,7 +189,7 @@ Before installing Valoria Real Vehicles, make sure you meet the following requir
 - 💻 Windows PC.
 - 🎮 GTA VI build **1.0.2.1**.
 - 📁 Unmodified `levels.rpf` and `audio.rpf` archives.
-- 🚀 LARP More Better, VODKA, Vodka Continued, Tequila, Suspect or SHADDER.
+- 🚀 LARP More Better, VODKA, Vodka Continued, Tequila, Suspect, Jaxe or SHADDER.
 
 ### 🔌 Launcher Compatibility
 
@@ -196,6 +202,7 @@ Before installing Valoria Real Vehicles, make sure you meet the following requir
 | Tequila, Classic and Native | 🟡 Installer supported — in-game testing pending |
 | Suspect Classic | 🟡 Installer supported — in-game testing pending |
 | Suspect Native | 🟠 Not confirmed: choose Suspect's Classic engine |
+| Jaxe | 🟢 Reported working by a player |
 | SHADDER 11.5 | 🟡 Installer supported — in-game testing pending |
 | Other VODKA-based launchers | 🟠 Detected or manually selected — untested |
 | Other GTA VI builds | 🔴 Unsupported |
@@ -214,7 +221,7 @@ Community feedback is welcome to help us improve compatibility.
 
 ### 🛠️ Installation Instructions
 
-1. Download `Valoria-Real-Vehicles-v2.3.1.zip`.
+1. Download `Valoria-Real-Vehicles-v2.3.2.zip`.
 2. Extract the entire ZIP outside your game directory.
 3. Close GTA VI and your launcher completely.
 4. Open `Valoria-Installer.exe`.

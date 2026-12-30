@@ -13,7 +13,7 @@ try{
   $dll=Join-Path (Split-Path -Parent $PSScriptRoot) 'loader\VODKA-CarPacks.dll'
   $c="$T\cars src";Pack $c 'Car-A' '0x10' 'aaaa';Pack $c 'Car-B' '0x20' 'bbbbbb'
   if($Part -in 'all','launchers'){
-  $cases=@(@('VODKA','vodka.exe',''),@('Larp More\bin','larp.exe','Larp More'),@('SHADDER\engine','shadder-v11-engine.exe','SHADDER'))
+  $cases=@(@('VODKA','vodka.exe',''),@('Larp More\bin','larp.exe','Larp More'),@('SHADDER\engine','shadder-v11-engine.exe','SHADDER'),@('Jaxe\bin','jaxe.exe','Jaxe'))
   foreach($k in $cases){
     $d=New-Launcher $k[0] $k[1];$sel=if($k[2]){Join-Path $T $k[2]}else{$d};$before=Snap $d
     Check "$($k[1]) install" ((Run install $sel $c) -eq 0 -and (Test-Path "$d\cars\Car-A\patches.txt") -and (Test-Path "$d\cars\Car-B\car\a.bin") -and (Test-Path "$d\mods\VODKA-CarPacks.dll"))
@@ -21,6 +21,7 @@ try{
     Check "$($k[1]) uninstall restores the folder" ((Run uninstall $sel $c) -eq 0 -and (Snap $d) -eq $before -and !(Test-Path "$d\cars"))
   }
   $d=New-Launcher 'Other' 'new.exe' (('z'*5MB)+'larp-image-'+'DStorageGetFactory');Check 'unknown engine of the same family' ((Run install $d $c) -eq 0 -and $script:out -match 'untested')
+  $d=New-Launcher 'Jaxe trick\bin' 'jaxe.exe';[IO.File]::WriteAllText("$d\vodka.exe",'x');Check 'Jaxe with a vodka.exe added by hand: still Jaxe' ((Run install $d $c) -eq 0 -and $script:out -match '(?m)^Jaxe  ')
   $d=New-Launcher 'Wrong' 'game.exe';$b=Snap $d;Check 'unrelated folder refused' ((Run install $d $c) -eq 1 -and (Snap $d) -eq $b)
   $d=New-Launcher 'Clash' 'vodka.exe';Pack "$d\cars" 'Someone' '0x20' 'other!';$b=Snap $d;Check 'same car from another mod: nothing changed' ((Run install $d $c) -eq 1 -and (Snap $d) -eq $b)
   $d=New-Launcher 'Loader' 'vodka.exe';[IO.File]::WriteAllText("$d\mods\VODKA-CarPacks.dll",'other version');$b=Snap $d;Check 'different loader kept, nothing changed' ((Run install $d $c) -eq 1 -and (Snap $d) -eq $b)
